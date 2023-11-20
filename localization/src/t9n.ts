@@ -45,7 +45,7 @@ export type Interpolated<T> = (...params: any[]) => T
  *                         language-COUNTRY ]` tuple.
  * @returns                A Proxy-based merged view of the translations.
  */
-export function translated<T>(base: BaseTranslation<T>, translations: Translations<typeof base>, languages: string | string[]): typeof base;
+export function translated<T, Base extends BaseTranslation<T> = BaseTranslation<T>>(base: Base, translations: Translations<Base>, languages: string | string[]): Base;
 /**
  * A function that builds a merged view of all translations. The merging is done on-demand using a Proxy wrapper.
  *
@@ -56,21 +56,21 @@ export function translated<T>(base: BaseTranslation<T>, translations: Translatio
  *                         `null`/`undefined` values.
  * @returns                A Proxy-based merged view of the translations.
  */
-export function translated<T>(base: BaseTranslation<T>, ...translations: Array<Translation<typeof base> | undefined | null>): typeof base;
-export function translated<T>(base: BaseTranslation<T>, ...args: Array<Translation<typeof base> | undefined | null> | [translations: Translations<typeof base>, languages: string | string[]]): typeof base {
+export function translated<T, Base extends BaseTranslation<T> = BaseTranslation<T>>(base: Base, ...translations: Array<Translation<Base> | undefined | null>): Base;
+export function translated<T, Base extends BaseTranslation<T>>(base: Base, ...args: Array<Translation<Base> | undefined | null> | [translations: Translations<Base>, languages: string | string[]]): Base {
     const [ _translations, languages ] = args;
 
     if (typeof languages === 'string') {
         const [ language, country ] = languages.toLowerCase().split('-'); // Normalize to pre-iOS 10.2 Safari format
-        const translations = _translations as Translations<typeof base>;
+        const translations = _translations as Translations<Base>;
 
         return new Proxy(base as any, new T9NProxyHandler([base, ...[language, `${language}-${country?.toUpperCase()}`].map((lang) => translations[lang!])]));
     } else if (languages instanceof Array) {
-        const translations = _translations as Translations<typeof base>;
+        const translations = _translations as Translations<Base>;
 
         return new Proxy(base as any, new T9NProxyHandler([base, ...languages.map((lang) => translations[lang])]));
     } else {
-        return new Proxy(base as any, new T9NProxyHandler([base, ...args as Array<Translation<typeof base> | undefined | null>]));
+        return new Proxy(base as any, new T9NProxyHandler([base, ...args as Array<Translation<Base> | undefined | null>]));
     }
 }
 
@@ -84,7 +84,7 @@ export function translated<T>(base: BaseTranslation<T>, ...args: Array<Translati
  * @returns   A proxy-based view of the current translation, or just the base translation if called outside of a
  *            translation.
  */
-translated.current = <Base extends object>(base: Base & BaseTranslation<unknown>): Base => {
+translated.current = <Base extends BaseTranslation<unknown>>(base: Base): Base => {
     return new Proxy(base, {
         get(target, pname: string | symbol): unknown {
             return current?.get(target, pname) ?? Reflect.get(target, pname);

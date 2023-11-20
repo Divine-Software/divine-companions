@@ -9,7 +9,7 @@ describe('plain string translation', () => {
             },
         }
 
-        const tran = translated(base) as typeof base;
+        const tran = translated(base);
 
         expect(tran).toStrictEqual(base);
         expect(tran.k1).toBe(base.k1);
@@ -59,7 +59,7 @@ describe('plain string translation', () => {
         expect(tran.gr.k5).toBe(lang1.gr?.k5);
         expect(tran.gr.k6).toBe(lang2.gr?.k6);
 
-        const dict = translated(base, { lang1, lang2, lang3 }, [ 'lang1', 'missing', 'lang2', 'lang3' ]) as typeof base;
+        const dict = translated(base, { lang1, lang2, lang3 }, [ 'lang1', 'missing', 'lang2', 'lang3' ]);
 
         expect(dict).toStrictEqual(tran);
     });
@@ -103,19 +103,19 @@ describe('plain string translation', () => {
             }
         }
 
-        let tran = translated(base, translations, [ 'sv', 'miss1', 'sv-SE', 'miss2' ]) as typeof base;
+        let tran = translated(base, translations, [ 'sv', 'miss1', 'sv-SE', 'miss2' ]);
 
         expect(tran.k1).toBe('S1');
         expect(tran.k2).toBe('s2');
         expect(tran.k3).toBe('b3');
 
-        tran = translated(base, translations, 'Sv-Se') as typeof base;
+        tran = translated(base, translations, 'Sv-Se');
 
         expect(tran.k1).toBe('S1');
         expect(tran.k2).toBe('s2');
         expect(tran.k3).toBe('b3');
 
-        tran = translated(base, translations, 'Sv') as typeof base;
+        tran = translated(base, translations, 'Sv');
 
         expect(tran.k1).toBe('s1');
         expect(tran.k2).toBe('s2');

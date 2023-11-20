@@ -89,7 +89,7 @@ describe('parameterized translation', () => {
         }
 
         // Test it
-        const english = translated(en) as typeof en;
+        const english = translated(en);
         const swedish = translated(en, sv) as typeof en;
         const spanish = translated(en, es) as typeof en;
 
@@ -134,7 +134,7 @@ describe('parameterized translation', () => {
             }
         };
 
-        const current = translated.current(en) as typeof en;
+        const current = translated.current(en);
 
         const sv: Translation<typeof en> = {
             countries: {
@@ -181,7 +181,7 @@ describe('parameterized translation', () => {
         const xcurrent = translated.current(xbase);
         const xswedish = translated(xbase, {
             numbers: [ "Ett", null, "Tre" ],
-        }) as typeof xbase;
+        });
 
         // Country is not localized in base translation, and incorrectly referenced in the Swedish translation
         expect(english.a('MX')).toBe('I live in Mexico');
@@ -230,10 +230,10 @@ describe('parameterized translation', () => {
             xref: () => xcurrent.count(),
         };
         const ccurrent = translated.current(cbase);
-        const cenglish = translated(cbase) as typeof cbase;
+        const cenglish = translated(cbase);
         const cswedish = translated(cbase, {
             direct: () => 'bas',
-        } satisfies Translation<typeof cbase>) as typeof cbase;
+        } satisfies Translation<typeof cbase>);
 
         // When accessed outside a translation call stack, the base translation is used
         expect(ccurrent.direct()).toBe('base');
