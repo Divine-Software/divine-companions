@@ -30,12 +30,42 @@ describe('Queue', () => {
 });
 
 function testBlockingQueue<W>(newQueue: (capacity: number) => BlockingQueue<string, W>, newValue: (data: string) => W) {
+    it('wakes a reader for each pushed item', async () => {
+        const q = newQueue(2);
+        const readers = [q.shiftOrWait(), q.shiftOrWait()];
+
+        q.push(newValue('one'));
+        q.push(newValue('two'));
+
+        await new Promise<void>((resolve) => setImmediate(resolve));
+        expect(q.length).toBe(0);
+        expect(await Promise.all(readers)).toEqual(['one', 'two']);
+    });
+
     it('blocks reads until data is available or the timeout expires', async () => {
         const q = newQueue(100);
 
         setTimeout(() => q.push(newValue('one')), 150);
         expect(await q.shiftOrWait(100)).toBe(undefined);
         expect(await Promise.all([q.shiftOrWait(100), q.shiftOrWait(100)])).toEqual(['one', undefined]);
+    });
+
+    it('wakes a writer for each freed slot', async () => {
+        const q = newQueue(2);
+        q.push(newValue('one'));
+        q.push(newValue('two'));
+        const writers = [
+            q.pushOrWait(newValue('three')),
+            q.pushOrWait(newValue('four')),
+        ];
+
+        q.shift();
+        q.shift();
+
+        await new Promise<void>((resolve) => setImmediate(resolve));
+        expect(q.length).toBe(2);
+        expect(await Promise.all(writers)).toEqual([1, 2]);
+        expect([q.shift(), q.shift()]).toEqual(['three', 'four']);
     });
 
     it('rejects writes above capacity', () => {

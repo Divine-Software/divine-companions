@@ -34,16 +34,14 @@ export abstract class BlockingQueue<T, W> {
     push(data: W): number {
         if (this.length >= this._capacity) {
             throw new RangeError(`Maximum queue capacity (${this._capacity}) reached`);
-        }
-        else if (data === undefined) {
+        } else if (data === undefined) {
             throw new TypeError(`Queue cannot contain 'undefined' elements`);
         }
 
-        if (this.length === 0) {
-            this._readCondition.notify();
-        }
+        const result = this._queue.push(data);
+        this._readCondition.notify();
 
-        return this._queue.push(data);
+        return result;
     }
 
     pushOrWait(data: W): Promise<number>;
@@ -58,11 +56,13 @@ export abstract class BlockingQueue<T, W> {
     }
 
     shift(): T | undefined {
-        if (this.length === this._capacity) {
+        const result = this._queue.shift();
+
+        if (result !== undefined) {
             this._notifyWriter();
         }
 
-        return this._queue.shift();
+        return result;
     }
 
     shiftOrWait(): Promise<T>;
