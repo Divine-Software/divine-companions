@@ -7,11 +7,11 @@ export class Semaphore {
     }
 
     async protect<T>(func: () => Promise<T> | T): Promise<T> {
+        await this.wait();
+
         try {
-            await this.wait();
             return await func();
-        }
-        finally {
+        } finally {
             this.signal();
         }
     }
@@ -30,9 +30,14 @@ export class Semaphore {
     wait(timeout?: number): Promise<boolean>;
     async wait(timeout?: number): Promise<boolean> {
         if (--this._value < 0) {
-            if (!await this._cond.wait(timeout)) {
+            try {
+                if (!await this._cond.wait(timeout)) {
+                    ++this._value; // Undo
+                    return false;
+                }
+            } catch (err) {
                 ++this._value; // Undo
-                return false;
+                throw err;
             }
         }
 
@@ -79,11 +84,11 @@ export class FairSemaphore {
     }
 
     async protect<T>(id: string, func: () => Promise<T> | T): Promise<T> {
+        await this.wait(id);
+
         try {
-            await this.wait(id);
             return await func();
-        }
-        finally {
+        } finally {
             this.signal();
         }
     }
@@ -102,9 +107,14 @@ export class FairSemaphore {
     wait(id: string, timeout?: number): Promise<boolean>;
     async wait(id: string, timeout?: number): Promise<boolean> {
         if (--this._value < 0) {
-            if (!await this._cond.wait(id, timeout)) {
+            try {
+                if (!await this._cond.wait(id, timeout)) {
+                    ++this._value; // Undo
+                    return false;
+                }
+            } catch (err) {
                 ++this._value; // Undo
-                return false;
+                throw err;
             }
         }
 

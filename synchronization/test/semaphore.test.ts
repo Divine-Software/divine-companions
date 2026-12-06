@@ -77,6 +77,22 @@ describe('FairMutex', () => {
         mutex.unlock();
     });
 
+    it('does not release the lock when protect fails to acquire', async () => {
+        const mutex = new FairMutex();
+        await mutex.lock('owner');
+        let waiterAcquired = false;
+        const waiter = mutex.lock('waiting').then(() => { waiterAcquired = true; });
+
+        await expect(mutex.protect(1 as any, () => {})).rejects.toThrow(TypeError);
+        await new Promise<void>((resolve) => setImmediate(resolve));
+        expect(waiterAcquired).toBe(false);
+
+        mutex.unlock();
+        await waiter;
+        expect(waiterAcquired).toBe(true);
+        mutex.unlock();
+    });
+
     it('supports basic locking', async () => {
         await basicFunctions(new FairMutex(), (mutex: any, timeout?: number) => (mutex as FairMutex).lock('id', timeout));
     });
@@ -85,6 +101,20 @@ describe('FairMutex', () => {
         await stressTest(new FairMutex(),
                          (mutex: any, timeout?: number) => (mutex as FairMutex).lock('id', timeout),
                          (mutex: any, cb: () => Promise<void>) => (mutex as FairMutex).protect('id', cb));
+    });
+});
+
+describe('FairSemaphore', () => {
+    it('restores its count when a contended wait rejects', async () => {
+        const semaphore = new FairSemaphore(1);
+        await semaphore.wait('owner');
+        const waiter = semaphore.wait('waiting');
+
+        await expect(semaphore.wait(1 as any)).rejects.toThrow(TypeError);
+        semaphore.signal();
+        expect(await waiter).toBe(true);
+        semaphore.signal();
+        expect(await semaphore.wait('after', 100)).toBe(true);
     });
 });
 
