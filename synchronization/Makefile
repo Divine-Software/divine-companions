@@ -1,28 +1,18 @@
-NAME		:= $(shell node -p 'require(`./package.json`).name')
-VERSION		:= $(shell node -p 'require(`./package.json`).version')
-
 all:		build
 
-clean:
-	rm -rf lib node_modules coverage .nyc_output
-
 prepare:
-	yarn
+	$(MAKE) -C .. $@
 
 build:		prepare
-	yarn run tsc
-	yarn run rollup -c rollup.config.js --format umd --file lib/bundle.umd.js
+	pnpm exec tsc --build
 
 test:		build
-	yarn run nyc --reporter=lcov --reporter=html alsatian lib/test/*.js
-	yarn run nyc report
+	pnpm exec jest
 
-tag:
-	@[[ -z "$$(git status --porcelain)" ]] || (git status; false)
-	git tag -s v$(VERSION) -m "$(NAME) v$(VERSION)"
+clean:
+	rm -rf build coverage
 
-publish:	clean build test
-	@[[ -z "$$(git status --porcelain)" && "$$(git describe)" =~ ^v[0-9]+\.[0-9]+\.[0-9]$$ ]] || (git describe; git status; false)
-	yarn publish --non-interactive --access public
+distclean:	clean
+	rm -rf node_modules
 
-.PHONY:		all clean prepare build publish
+.PHONY:		all prepare build test clean distclean

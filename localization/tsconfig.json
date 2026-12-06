@@ -4,6 +4,7 @@
         "src/**/*.ts", "src/**/*.tsx", "test/**/*.ts", "test/**/*.tsx"
     ],
     "compilerOptions": {
+        "types": ["jest"],
         "outDir": "build",
         "jsx": "react"
     },

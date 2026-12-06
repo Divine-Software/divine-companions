@@ -4,6 +4,7 @@
         { "path": "judgement" },
         { "path": "judgement-cli" },
         { "path": "localization" },
+        { "path": "synchronization" },
         { "path": "sysconsole" },
     ]
 }

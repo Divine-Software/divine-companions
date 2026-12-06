@@ -2,4 +2,5 @@ packages:
   - judgement
   - judgement-cli
   - localization
+  - synchronization
   - sysconsole

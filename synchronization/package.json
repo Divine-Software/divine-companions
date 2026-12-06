@@ -2,12 +2,11 @@
   "name": "@divine/synchronization",
   "version": "1.2.1",
   "description": "The Divine Synchronization Library",
-  "main": "lib/src/index.js",
-  "types": "lib/src/index.d.ts",
-  "repository": "https://github.com/LeviticusMB/divine-synchronization",
-  "bugs": "https://github.com/LeviticusMB/divine-synchronization/issues",
   "author": "Martin Blom <martin@blom.org>",
-  "license": "MIT",
+  "license": "Apache-2.0",
+  "homepage": "https://github.com/Divine-Software/divine-companions/tree/master/synchronization",
+  "repository": "https://github.com/Divine-Software/divine-companions.git",
+  "bugs": "https://github.com/Divine-Software/divine-companions/issues",
   "keywords": [
     "synchronization",
     "lock",
@@ -31,14 +30,20 @@
     "lightswitch",
     "read-write lock"
   ],
-  "scripts": {
-    "test": "make test"
-  },
+  "main": "build/src/index.js",
+  "types": "build/src/index.d.ts",
   "files": [
-    "lib/bundle*",
-    "lib/src",
+    "CHANGELOG.md",
+    "build/src",
+    "build/package*",
     "src"
   ],
+  "jest": {
+    "testMatch": [
+      "<rootDir>/build/test/**/*.test.js"
+    ],
+    "collectCoverage": true
+  },
   "dependencies": {
     "denque": "^1.4.0",
     "tslib": "^2.0.0"
@@ -46,11 +51,6 @@
   "devDependencies": {
     "alsatian": "3.2.1",
     "coveralls": "^3.0.2",
-    "nyc": "15.1.0",
-    "rollup": "^2.16.1",
-    "rollup-plugin-commonjs": "^10.1.0",
-    "rollup-plugin-node-resolve": "^5.2.0",
-    "rollup-plugin-sourcemaps": "^0.6.2",
-    "typescript": "^3.9.5"
+    "nyc": "15.1.0"
   }
 }
