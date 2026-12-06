@@ -21,9 +21,13 @@ export class DRRQueue<T> {
     constructor(quantumSize?: number) {
         this._activeFlow  = undefined;
         this._activeList  = new Deque();
-        this._quantumSize = typeof quantumSize === 'number' ? quantumSize : 1;
+        this._quantumSize = quantumSize !== undefined ? quantumSize : 1;
         this._length      = 0;
         this._flows       = Object.create(null);
+
+        if (!Number.isFinite(this._quantumSize) || this._quantumSize <= 0) {
+            throw new RangeError('Quantum size must be a positive finite number');
+        }
     }
 
     get length(): number {
