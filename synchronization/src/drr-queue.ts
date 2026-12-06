@@ -64,7 +64,7 @@ export class DRRQueue<T> {
         }
 
         return result;
-    };
+    }
 
     private _processActiveFlow(): T | undefined {
         const activeFlow  = this._activeFlow!;
@@ -85,5 +85,5 @@ export class DRRQueue<T> {
         }
 
         return (this._activeFlow = undefined);
-    };
+    }
 }

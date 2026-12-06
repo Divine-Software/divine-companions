@@ -48,6 +48,100 @@ describe('Lightswitch', () => {
         lightswitch.unlock();
         expect(await semaphore.wait(100)).toBe(true);
     });
+
+    it('blocks every locker until the semaphore is acquired', async () => {
+        const semaphore = new Semaphore(1);
+        const lightswitch = new Lightswitch(semaphore);
+        const entered: number[] = [];
+
+        await semaphore.wait();
+        const first = lightswitch.lock().then(() => { entered.push(1); });
+        const second = lightswitch.lock().then(() => { entered.push(2); });
+
+        await new Promise<void>((resolve) => setImmediate(resolve));
+        const enteredWhileHeld = [...entered];
+        semaphore.signal();
+        await first;
+
+        expect(enteredWhileHeld).toEqual([]);
+        expect(semaphore.take()).toBe(false);
+        lightswitch.unlock();
+        expect(semaphore.take()).toBe(false);
+        await second;
+        expect(entered).toHaveLength(2);
+        lightswitch.unlock();
+        expect(semaphore.take()).toBe(true);
+
+        let enteredAgain = false;
+        const next = lightswitch.lock().then(() => { enteredAgain = true; });
+        await new Promise<void>((resolve) => setImmediate(resolve));
+        const enteredWhileHeldAgain = enteredAgain;
+        semaphore.signal();
+        await next;
+        lightswitch.unlock();
+
+        expect(enteredWhileHeldAgain).toBe(false);
+        expect(semaphore.take()).toBe(true);
+    });
+
+    it('retries a failed acquisition for queued lockers', async () => {
+        const semaphore = new Semaphore(1);
+        await semaphore.wait();
+        const wait = semaphore.wait;
+        const failure = new Error('semaphore acquisition failed');
+        semaphore.wait = (): Promise<true> => {
+            semaphore.wait = wait;
+            return Promise.reject(failure);
+        };
+        const lightswitch = new Lightswitch(semaphore);
+        const first = lightswitch.lock();
+        const second = lightswitch.lock();
+
+        await expect(first).rejects.toBe(failure);
+        await expect(second).rejects.toBe(failure);
+
+        const retry = lightswitch.lock();
+        let entered = false;
+        const retryEntered = retry.then(() => { entered = true; });
+        await new Promise<void>((resolve) => setImmediate(resolve));
+        const enteredWhileHeld = entered;
+        semaphore.signal();
+        await retryEntered;
+        expect(semaphore.take()).toBe(false);
+        lightswitch.unlock();
+
+        expect(enteredWhileHeld).toBe(false);
+        expect(semaphore.take()).toBe(true);
+    });
+
+    it('recovers when semaphore wait throws synchronously', async () => {
+        const semaphore = new Semaphore(1);
+        const wait = semaphore.wait;
+        const failure = new Error('semaphore acquisition failed');
+        semaphore.wait = (): Promise<true> => {
+            semaphore.wait = wait;
+            throw failure;
+        };
+        const lightswitch = new Lightswitch(semaphore);
+
+        await expect(lightswitch.lock()).rejects.toBe(failure);
+        await lightswitch.lock();
+        expect(semaphore.take()).toBe(false);
+        lightswitch.unlock();
+        expect(semaphore.take()).toBe(true);
+    });
+
+    it('rejects unlocks when no locks are outstanding', async () => {
+        const semaphore = new Semaphore(1);
+        const lightswitch = new Lightswitch(semaphore);
+
+        expect(() => lightswitch.unlock()).toThrow(RangeError);
+        await lightswitch.lock();
+        expect(semaphore.take()).toBe(false);
+        lightswitch.unlock();
+        expect(semaphore.take()).toBe(true);
+        expect(() => lightswitch.unlock()).toThrow(RangeError);
+    });
 });
 
 describe('ReadWriteLock', () => {
@@ -99,5 +193,47 @@ describe('ReadWriteLock', () => {
             'enter-r3',
             'exit-r3',
         ]);
+    });
+
+    it('blocks all readers while a writer holds the lock', async () => {
+        const rw = new ReadWriteLock();
+        const writerEntered = new Semaphore(0);
+        const releaseWriter = new Semaphore(0);
+        const events: string[] = [];
+
+        const writer = rw.protectWriter(async () => {
+            events.push('writer entered');
+            writerEntered.signal();
+            await releaseWriter.wait();
+            events.push('writer exited');
+        });
+        await writerEntered.wait();
+
+        const first = rw.protectReader(() => { events.push('reader 1'); });
+        const second = rw.protectReader(() => { events.push('reader 2'); });
+        await new Promise<void>((resolve) => setImmediate(resolve));
+        const eventsWhileWriting = [...events];
+        releaseWriter.signal();
+        await Promise.all([writer, first, second]);
+
+        expect(eventsWhileWriting).toEqual(['writer entered']);
+        expect(events.slice(0, 2)).toEqual(['writer entered', 'writer exited']);
+        expect(events.slice(2).sort()).toEqual(['reader 1', 'reader 2']);
+    });
+
+    it('propagates reader lock acquisition failures', async (t) => {
+        const failure = new Error('reader lock acquisition failed');
+        const lock = t.mock.method(Lightswitch.prototype, 'lock', async () => { throw failure; });
+        const rw = new ReadWriteLock();
+
+        await expect(rw.protectReader(() => {})).rejects.toBe(failure);
+        lock.mock.restore();
+        expect(await rw.protectReader(() => 42)).toBe(42);
+    });
+
+    it('releases the reader lock after the callback completes', async () => {
+        const rw = new ReadWriteLock();
+        expect(await rw.protectReader(() => 42)).toBe(42);
+        expect(await rw.protectWriter(() => 43)).toBe(43);
     });
 });

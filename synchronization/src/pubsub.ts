@@ -1,19 +1,19 @@
 import { BlockingQueue, DRRData, FairQueue, Queue } from './queue';
 
 class FilteredQueue<T, W> {
-    constructor(private queue: BlockingQueue<T, W>, private filter: (data: W) => boolean) {
+    constructor(private _queue: BlockingQueue<T, W>, private _filter: (data: W) => boolean) {
     }
 
     push(data: W) {
-        return this.filter(data) ? this.queue.push(data) : null;
+        return this._filter(data) ? this._queue.push(data) : null;
     }
 
     async pushOrWait(data: W, timeout?: number) {
-        return this.filter(data) ? this.queue.pushOrWait(data, timeout) : null;
+        return this._filter(data) ? this._queue.pushOrWait(data, timeout) : null;
     }
 
     async shiftOrWait(timeout?: number) {
-        return this.queue.shiftOrWait(timeout);
+        return this._queue.shiftOrWait(timeout);
     }
 }
 
@@ -88,7 +88,7 @@ export class PubSub<T> extends PubSubBase<T, T> {
         super();
     }
 
-    protected _createQueue(filter: (value: T) => boolean) {
+    protected override _createQueue(filter: (value: T) => boolean): FilteredQueue<T, T> {
         return new FilteredQueue(new Queue<T>(this._capacity), filter);
     }
 }
@@ -98,7 +98,7 @@ export class FairPubSub<T> extends PubSubBase<T, DRRData<T>> {
         super();
     }
 
-    protected _createQueue(filter: (value: T) => boolean) {
+    protected override _createQueue(filter: (value: T) => boolean): FilteredQueue<T, DRRData<T>> {
         return new FilteredQueue(new FairQueue<T>(this._capacity), (data: DRRData<T>) => filter(data.data));
     }
 }

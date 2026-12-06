@@ -37,19 +37,34 @@ export class Barrier {
 
 export class Lightswitch {
     private _counter = 0;
+    private _acquisition: Promise<true> | undefined;
 
     constructor(private _semaphore: Semaphore) {
         // All done
     }
 
     async lock(): Promise<void> {
-        if (++this._counter === 1) {
-            await this._semaphore.wait();
+        this._acquisition ??= this._semaphore.wait();
+        ++this._counter;
+
+        try {
+            await this._acquisition;
+        } catch (err) {
+            if (--this._counter === 0) {
+                this._acquisition = undefined;
+            }
+
+            throw err;
         }
     }
 
     unlock(): void {
+        if (this._counter === 0) {
+            throw new RangeError(`Calling unlock() without a previous lock() is not allowed`);
+        }
+
         if (--this._counter === 0) {
+            this._acquisition = undefined;
             this._semaphore.signal();
         }
     }
@@ -65,25 +80,25 @@ export class ReadWriteLock {
     }
 
     async protectWriter<T>(func: () => Promise<T> | T): Promise<T> {
+        await this._turnslide.wait()
+        await this._roomEmpty.wait();
+        this._turnslide.signal();
+
         try {
-            await this._turnslide.wait()
-            await this._roomEmpty.wait();
-            await this._turnslide.signal();
             return await func();
-        }
-        finally {
+        } finally {
             this._roomEmpty.signal();
         }
     }
 
     async protectReader<T>(func: () => Promise<T> | T): Promise<T> {
+        await this._turnslide.wait()
+        this._turnslide.signal();
+        await this._readSwitch.lock();
+
         try {
-            await this._turnslide.wait()
-            await this._turnslide.signal();
-            await this._readSwitch.lock();
             return await func();
-        }
-        finally {
+        } finally {
             this._readSwitch.unlock();
         }
     }

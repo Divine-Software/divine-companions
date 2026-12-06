@@ -63,7 +63,7 @@ export class Mutex {
         return this._semaphore.wait(timeout);
     }
 
-    unlock() {
+    unlock(): void {
         if ((this._semaphore as any)._value > 0) {
             throw new RangeError(`Calling unlock() without a previous lock() is not allowed`);
         }
@@ -135,7 +135,7 @@ export class FairMutex {
         return this._semaphore.wait(id, timeout);
     }
 
-    unlock() {
+    unlock(): void {
         if ((this._semaphore as any)._value > 0) {
             throw new RangeError(`Calling unlock() without a previous lock() is not allowed`);
         }
