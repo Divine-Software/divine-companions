@@ -67,6 +67,16 @@ describe('Mutex', () => {
 });
 
 describe('FairMutex', () => {
+    it('accepts constructor as a contended flow ID', async () => {
+        const mutex = new FairMutex();
+        await mutex.lock('owner');
+        const waiter = mutex.lock('constructor');
+
+        mutex.unlock();
+        expect(await waiter).toBe(true);
+        mutex.unlock();
+    });
+
     it('supports basic locking', async () => {
         await basicFunctions(new FairMutex(), (mutex: any, timeout?: number) => (mutex as FairMutex).lock('id', timeout));
     });

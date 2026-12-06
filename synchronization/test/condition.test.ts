@@ -56,6 +56,14 @@ describe('Signal', () => {
 });
 
 describe('FairSignal', () => {
+    it('accepts constructor as a flow ID', async () => {
+        const signal = new FairSignal<string>();
+        const waiter = signal.wait('constructor');
+
+        signal.notify('one');
+        expect(await waiter).toBe('one');
+    });
+
     it('stores the last value', () => {
         const signal1 = new FairSignal<string>();
 

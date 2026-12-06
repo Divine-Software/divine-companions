@@ -60,4 +60,14 @@ queues.forEach(([name, createQueue]) => describe(name, () => {
         expect(q.shift()).toBe(undefined);
         expect(q.length).toBe(0);
     });
+
+    it('accepts constructor as a flow ID', () => {
+        const q = createQueue();
+
+        q.push({ id: 'constructor', data: 11, size: 1 });
+        q.push({ id: 'constructor', data: 21, size: 1 });
+        q.push({ id: 'other', data: 31, size: 1 });
+
+        expect([q.shift(), q.shift(), q.shift()]).toEqual([11, 31, 21]);
+    });
 }));

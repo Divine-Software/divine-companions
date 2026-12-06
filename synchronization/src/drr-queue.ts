@@ -23,7 +23,7 @@ export class DRRQueue<T> {
         this._activeList  = new Deque();
         this._quantumSize = typeof quantumSize === 'number' ? quantumSize : 1;
         this._length      = 0;
-        this._flows       = {};
+        this._flows       = Object.create(null);
     }
 
     get length(): number {
