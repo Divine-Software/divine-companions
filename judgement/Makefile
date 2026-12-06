@@ -1,3 +1,5 @@
+include ../variables.mk
+
 all:		build
 
 prepare:
@@ -7,7 +9,8 @@ build:		prepare
 	pnpm exec tsc --build
 
 test:		build
-	pnpm exec jest
+	mkdir -p coverage
+	pnpm exec node $(NODE_TEST_OPTS) 'build/test/**/*.test.js'
 
 clean:
 	rm -rf build coverage

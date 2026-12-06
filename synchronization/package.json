@@ -38,19 +38,8 @@
     "build/package*",
     "src"
   ],
-  "jest": {
-    "testMatch": [
-      "<rootDir>/build/test/**/*.test.js"
-    ],
-    "collectCoverage": true
-  },
   "dependencies": {
     "denque": "^1.4.0",
     "tslib": "^2.0.0"
-  },
-  "devDependencies": {
-    "alsatian": "3.2.1",
-    "coveralls": "^3.0.2",
-    "nyc": "15.1.0"
   }
 }

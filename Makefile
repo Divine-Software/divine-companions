@@ -1,5 +1,4 @@
-SUB_PACKAGES	= $(shell awk '/^ *-/ { print $$2 }' pnpm-workspace.yaml)
-NODE_MODULES	= node_modules/.modules.yaml $(foreach package,$(SUB_PACKAGES),$(package)/node_modules)
+include variables.mk
 
 help:
 	@awk -F ':.*## ' '/^[^\t]+:.*## / { printf "\033[1m%-16s\033[0m %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
@@ -19,7 +18,8 @@ lint:		prepare								## Lint all sources with eslint
 	-pnpm exec eslint '*/src/**/*.ts'
 
 test::	build lint								## Build and run all tests
-	pnpm exec jest
+	mkdir -p coverage
+	pnpm exec node $(NODE_TEST_OPTS) '*/build/test/**/*.test.js'
 
 clean::										## Clean all build artifacts (but not dependencies)
 	rm -rf coverage

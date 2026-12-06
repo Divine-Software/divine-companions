@@ -22,12 +22,6 @@
     "build/package*",
     "src"
   ],
-  "jest": {
-    "testMatch": [
-      "<rootDir>/build/test/**/*.test.js"
-    ],
-    "collectCoverage": true
-  },
   "engines": {
     "node": ">=10"
   },

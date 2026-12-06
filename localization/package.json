@@ -15,12 +15,6 @@
     "build/package*",
     "src"
   ],
-  "jest": {
-    "testMatch": [
-      "<rootDir>/build/test/**/*.test.js"
-    ],
-    "collectCoverage": true
-  },
   "dependencies": {
     "tslib": "^2.6.2"
   }

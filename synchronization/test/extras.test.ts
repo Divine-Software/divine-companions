@@ -1,12 +1,13 @@
-import { Expect, Test } from 'alsatian';
+import { expect } from 'expect';
+import { describe, it } from 'node:test';
 import { Barrier, Lightswitch, ReadWriteLock, Semaphore } from '../src';
 
 function sleep(timeout: number): Promise<void> {
     return new Promise((resolve) => setTimeout(resolve, timeout));
 }
 
-export class BarrierTest {
-    @Test() async testBarrier() {
+describe('Barrier', () => {
+    it('releases all waiters when full', async () => {
         const barrier = new Barrier(10);
         const fibers = [];
         let counter = 0;
@@ -20,37 +21,37 @@ export class BarrierTest {
         }
 
         await Promise.race([sleep(100)].concat(fibers));
-        Expect(counter).toBe(9);
+        expect(counter).toBe(9);
         await barrier.wait(); // Release barrier
         await Promise.all(fibers);
-        Expect(counter).toBe(99);
-    }
-}
+        expect(counter).toBe(99);
+    });
+});
 
-export class LightswitchTest {
-    @Test() async testLightwitch() {
+describe('Lightswitch', () => {
+    it('holds the semaphore until the last unlock', async () => {
         const semaphore   = new Semaphore(1);
         const lightswitch = new Lightswitch(semaphore);
 
-        Expect(await semaphore.wait(100)).toBe(true);
+        expect(await semaphore.wait(100)).toBe(true);
         semaphore.signal();
 
         await lightswitch.lock();
-        Expect(await semaphore.wait(100)).toBe(false);
+        expect(await semaphore.wait(100)).toBe(false);
 
         await lightswitch.lock();
-        Expect(await semaphore.wait(100)).toBe(false);
+        expect(await semaphore.wait(100)).toBe(false);
 
         lightswitch.unlock();
-        Expect(await semaphore.wait(100)).toBe(false);
+        expect(await semaphore.wait(100)).toBe(false);
 
         lightswitch.unlock();
-        Expect(await semaphore.wait(100)).toBe(true);
-    }
-}
+        expect(await semaphore.wait(100)).toBe(true);
+    });
+});
 
-export class ReadWriteLockTest {
-    @Test() async testReadWriteLock() {
+describe('ReadWriteLock', () => {
+    it('coordinates readers and writers', async () => {
         const rw = new ReadWriteLock();
         const fibers = [];
         const result = [] as string[];
@@ -86,7 +87,7 @@ export class ReadWriteLockTest {
         }));
 
         await Promise.all(fibers);
-        Expect(result).toEqual([
+        expect(result).toEqual([
             'enter-r1',
             'enter-r2',
             'exit-r2',
@@ -98,5 +99,5 @@ export class ReadWriteLockTest {
             'enter-r3',
             'exit-r3',
         ]);
-    }
-}
+    });
+});

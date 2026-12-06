@@ -1,3 +1,5 @@
+import { expect } from 'expect';
+import { describe, it } from 'node:test';
 import { Interpolated, translated, Translation } from '../src';
 
 describe('parameterized translation', () => {

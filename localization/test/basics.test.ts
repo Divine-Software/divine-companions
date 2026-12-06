@@ -1,3 +1,5 @@
+import { expect } from 'expect';
+import { describe, it } from 'node:test';
 import { translated, Translation, Translations } from '../src';
 
 describe('plain string translation', () => {

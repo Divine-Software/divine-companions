@@ -1,3 +1,5 @@
+import { expect } from 'expect';
+import { test } from 'node:test';
 import { Interpolated, translated, Translation, Translations } from '../src';
 
 test('detects errors at compile time', () => {

@@ -1,135 +1,139 @@
-import { Expect, Test } from 'alsatian';
+import { expect } from 'expect';
+import { describe, it } from 'node:test';
 import { FairSignal, Signal, FairCondition, Condition } from '../src';
 
-export class SignalTest {
-    @Test() async sendUndefined() {
+describe('Signal', () => {
+    it('rejects undefined', () => {
         const signal = new Signal<string>();
 
-        Expect(() => signal.notify(undefined as any)).toThrowError(TypeError, `Signal cannot send 'undefined'`);
-    }
+        expect(() => signal.notify(undefined as any)).toThrow(TypeError);
+        expect(() => signal.notify(undefined as any)).toThrow(`Signal cannot send 'undefined'`);
+    });
 
-    @Test() async value() {
+    it('stores the last value', () => {
         const signal1 = new Signal<string>();
 
-        Expect(signal1.value).not.toBeDefined();
+        expect(signal1.value).not.toBeDefined();
         signal1.notify('one');
-        Expect(signal1.value).toBe('one');
+        expect(signal1.value).toBe('one');
 
         const signal2 = new Signal<string>();
 
-        Expect(signal2.value).not.toBeDefined();
+        expect(signal2.value).not.toBeDefined();
         signal2.notifyAll('all');
-        Expect(signal2.value).toBe('all');
-    }
+        expect(signal2.value).toBe('all');
+    });
 
-    @Test() async wakeOne() {
+    it('wakes one waiter', async () => {
         const signal = new Signal<string>();
 
         signal.notify('none');
         setTimeout(() => signal.notify('one'), 0);
 
-        Expect(await signal.wait()).toBe('one');
-    }
+        expect(await signal.wait()).toBe('one');
+    });
 
-    @Test() async timeout() {
+    it('times out', async () => {
         const signal = new Signal<string>();
 
         signal.notify('none');
-        Expect(await signal.wait(100)).toBe(undefined);
-    }
+        expect(await signal.wait(100)).toBe(undefined);
+    });
 
-    @Test() async wakeOneOfMany() {
+    it('wakes one of many waiters', async () => {
         const signal = new Signal<string>();
 
         setTimeout(() => signal.notify('one'), 0);
-        Expect(await Promise.all([signal.wait(), signal.wait(100)])).toEqual(['one', undefined]);
-    }
+        expect(await Promise.all([signal.wait(), signal.wait(100)])).toEqual(['one', undefined]);
+    });
 
-    @Test() async wakeAll() {
+    it('wakes all waiters', async () => {
         const signal = new Signal<string>();
 
         setTimeout(() => signal.notifyAll('all'), 0);
-        Expect(await Promise.all([signal.wait(), signal.wait(100)])).toEqual(['all', 'all']);
-    }
-}
+        expect(await Promise.all([signal.wait(), signal.wait(100)])).toEqual(['all', 'all']);
+    });
+});
 
-export class FairSignalTest {
-    @Test() async value() {
+describe('FairSignal', () => {
+    it('stores the last value', () => {
         const signal1 = new FairSignal<string>();
 
-        Expect(signal1.value).not.toBeDefined();
+        expect(signal1.value).not.toBeDefined();
         signal1.notify('one');
-        Expect(signal1.value).toBe('one');
+        expect(signal1.value).toBe('one');
 
         const signal2 = new FairSignal<string>();
 
-        Expect(signal2.value).not.toBeDefined();
+        expect(signal2.value).not.toBeDefined();
         signal2.notifyAll('all');
-        Expect(signal2.value).toBe('all');
-    }
+        expect(signal2.value).toBe('all');
+    });
 
-    @Test() async wakeOne() {
+    it('wakes one waiter', async () => {
         const signal = new FairSignal<string>();
 
         signal.notify('none');
         setTimeout(() => signal.notify('one'), 0);
 
-        Expect(await signal.wait('1')).toBe('one');
-    }
+        expect(await signal.wait('1')).toBe('one');
+    });
 
-    @Test() async timeout() {
+    it('times out', async () => {
         const signal = new FairSignal<string>();
 
         signal.notify('none');
-        Expect(await signal.wait('1', 100)).toBe(undefined);
-    }
+        expect(await signal.wait('1', 100)).toBe(undefined);
+    });
 
-    @Test() async wakeOneOfMany() {
+    it('wakes one of many waiters', async () => {
         const signal = new FairSignal<string>();
 
         setTimeout(() => signal.notify('one'), 0);
-        Expect(await Promise.all([signal.wait('1'), signal.wait('2', 100)])).toEqual(['one', undefined]);
-    }
+        expect(await Promise.all([signal.wait('1'), signal.wait('2', 100)])).toEqual(['one', undefined]);
+    });
 
-    @Test() async wakeAll() {
+    it('wakes all waiters', async () => {
         const signal = new FairSignal<string>();
 
         setTimeout(() => signal.notifyAll('all'), 0);
-        Expect(await Promise.all([signal.wait('1'), signal.wait('1', 100)])).toEqual(['all', 'all']);
-    }
+        expect(await Promise.all([signal.wait('1'), signal.wait('1', 100)])).toEqual(['all', 'all']);
+    });
 
-    @Test() async fairWakeOrder() {
+    it('wakes waiters fairly', async () => {
         const signal = new FairSignal<string>();
 
         setTimeout(() => signal.notify('one'), 0);
         setTimeout(() => signal.notify('two'), 0);
         setTimeout(() => signal.notify('three'), 0);
 
-        Expect(await Promise.all([signal.wait('1'), signal.wait('1'), signal.wait('2')])).toEqual(['one', 'three', 'two']);
-    }
-}
+        expect(await Promise.all([signal.wait('1'), signal.wait('1'), signal.wait('2')])).toEqual(['one', 'three', 'two']);
+    });
+});
 
-export class ConditionTest {
-    @Test() async wakeAll() {
+describe('Condition', () => {
+    it('wakes all waiters', async () => {
         const cond = new Condition();
 
         const waiters = Promise.all([cond.wait().then(() => 'A'), cond.wait().then(() => 'B'), cond.wait().then(() => 'C')]);
         cond.notifyAll();
-        Expect(await waiters).toEqual(['A', 'B', 'C']);
-    }
-}
+        expect(await waiters).toEqual(['A', 'B', 'C']);
+    });
+});
 
-export class FairConditionTest {
-    @Test() async wakeAll() {
+describe('FairCondition', () => {
+    it('wakes all waiters fairly', async () => {
         const cond = new FairCondition();
         let counter = 0;
 
         const waiters = Promise.all([cond.wait('1').then(() => ++counter), cond.wait('1').then(() => ++counter), cond.wait('2').then(() => ++counter)]);
         cond.notifyAll();
-        Expect(await waiters).toEqual([1, 3, 2]);
-    }
+        expect(await waiters).toEqual([1, 3, 2]);
+    });
 
-    @Test() async idTypeCheck() {
-        Expect(() => new FairCondition().wait(1 as any, 100)).toThrowErrorAsync(TypeError, `Flow ID must be a string; got number`);
-    }
-}
+    it('rejects a non-string flow ID', async () => {
+        const result = new FairCondition().wait(1 as any, 100);
+        await expect(result).rejects.toThrow(TypeError);
+        await expect(result).rejects.toThrow(`Flow ID must be a string; got number`);
+    });
+});

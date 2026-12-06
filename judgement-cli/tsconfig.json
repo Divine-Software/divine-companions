@@ -4,7 +4,7 @@
         "src/**/*.ts", "test/**/*.ts", "package.json"
     ],
     "compilerOptions": {
-        "types": ["jest", "node"],
+        "types": ["node"],
         "outDir": "build",
     },
     "references": [

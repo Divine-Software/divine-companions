@@ -1,5 +1,7 @@
 /* @jsx     jsx.element */
 /* @jsxFrag jsx.fragment */
+import { expect } from 'expect';
+import { describe, it } from 'node:test';
 import { Interpolated, translated } from '../src';
 import * as jsx from './jsx';
 
@@ -20,7 +22,7 @@ describe('rich-text translation', () => {
 
         expect(tran.k1).toBe('v1');
         expect(tran.k2()).toBe('v2');
-        expect(tran.k3()).toStrictEqual<jsx.Element>({
+        expect(tran.k3()).toStrictEqual({
             tagName:  'span',
             props:    { class: 'v3'},
             children: [
@@ -34,8 +36,8 @@ describe('rich-text translation', () => {
                     children: [],
                 }
             ]
-        });
-        expect(tran.k4()).toStrictEqual<jsx.Element>({
+        } satisfies jsx.Element);
+        expect(tran.k4()).toStrictEqual({
             tagName:  null,
             props:    null,
             children: [
@@ -49,6 +51,6 @@ describe('rich-text translation', () => {
                     children: [],
                 },
             ]
-        })
+        } satisfies jsx.Element);
     });
 });

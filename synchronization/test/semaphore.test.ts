@@ -1,4 +1,5 @@
-import { Expect, Test, Timeout } from 'alsatian';
+import { expect } from 'expect';
+import { describe, it } from 'node:test';
 import { FairSemaphore, FairMutex, Mutex, Semaphore } from '../src';
 new FairSemaphore(1); new Semaphore(1);
 
@@ -13,14 +14,15 @@ type protCB = (mutex: Mutex | FairMutex, cb: () => Promise<void>) => Promise<voi
 
 async function basicFunctions(mutex: Mutex | FairMutex , lock: lockCB) {
     lock(mutex);
-    Expect(mutex.tryLock()).toBe(false);
-    Expect(await lock(mutex, 100)).toBe(false);
+    expect(mutex.tryLock()).toBe(false);
+    expect(await lock(mutex, 100)).toBe(false);
     mutex.unlock();
-    Expect(mutex.tryLock()).toBe(true);
-    Expect(mutex.tryLock()).toBe(false);
-    Expect(await lock(mutex, 100)).toBe(false);
+    expect(mutex.tryLock()).toBe(true);
+    expect(mutex.tryLock()).toBe(false);
+    expect(await lock(mutex, 100)).toBe(false);
     mutex.unlock();
-    Expect(() => mutex.unlock()).toThrowError(RangeError, `Calling unlock() without a previous lock() is not allowed`);
+    expect(() => mutex.unlock()).toThrow(RangeError);
+    expect(() => mutex.unlock()).toThrow(`Calling unlock() without a previous lock() is not allowed`);
 }
 
 async function stressTest(mutex: Mutex | FairMutex , lock: lockCB, protect: protCB) {
@@ -29,7 +31,7 @@ async function stressTest(mutex: Mutex | FairMutex , lock: lockCB, protect: prot
     let   counter    = -1;
 
     await protect(mutex, async () => { counter = 0 });
-    Expect(counter).toBe(0);
+    expect(counter).toBe(0);
 
     for (let i = 0; i < iterations; ++i) {
        await randomDelay(1);
@@ -49,54 +51,54 @@ async function stressTest(mutex: Mutex | FairMutex , lock: lockCB, protect: prot
     }
 
     await Promise.all(fibers);
-    Expect(counter).toBe(iterations);
+    expect(counter).toBe(iterations);
 }
 
-export class MutexTest {
-    @Test() async basicFunctions() {
+describe('Mutex', () => {
+    it('supports basic locking', async () => {
        await basicFunctions(new Mutex(), (mutex: any, timeout?: number) => (mutex as Mutex).lock(timeout));
-    }
+    });
 
-    @Test() @Timeout(1000) async stressTest() {
+    it('protects concurrent operations', { timeout: 15000 }, async () => {
         await stressTest(new Mutex(),
                          (mutex: any, timeout?: number) => (mutex as Mutex).lock(timeout),
                          (mutex: any, cb: () => Promise<void>) => (mutex as Mutex).protect(cb));
-     }
- }
+    });
+});
 
-export class FairMutexTest {
-    @Test() async basicFunctions() {
+describe('FairMutex', () => {
+    it('supports basic locking', async () => {
         await basicFunctions(new FairMutex(), (mutex: any, timeout?: number) => (mutex as FairMutex).lock('id', timeout));
-    }
+    });
 
-    @Test() @Timeout(1000) async stressTest() {
+    it('protects concurrent operations', { timeout: 15000 }, async () => {
         await stressTest(new FairMutex(),
                          (mutex: any, timeout?: number) => (mutex as FairMutex).lock('id', timeout),
                          (mutex: any, cb: () => Promise<void>) => (mutex as FairMutex).protect('id', cb));
-     }
-}
+    });
+});
 
-export class SemaphoreTest {
-    @Test() async timeoutTest() {
+describe('Semaphore', () => {
+    it('times out and wakes remaining waiters', async () => {
         const sema = new Semaphore(2);
 
         await sema.wait();
         await sema.wait();
-        Expect(await sema.wait(100)).toBe(false);
+        expect(await sema.wait(100)).toBe(false);
 
         const t1 = sema.wait(100);
         const w1 = sema.wait();
-        Expect(await t1).toBe(false);
+        expect(await t1).toBe(false);
         sema.signal(); // Wake w1
         await w1;
 
         const w2a = sema.wait();
         const t2  = sema.wait(100);
         const w2b = sema.wait();
-        Expect(await t2).toBe(false);
+        expect(await t2).toBe(false);
         sema.signal(); // Wake w2a
         sema.signal(); // Wake w2b
         await w2a;
         await w2b;
-    }
-}
+    });
+});

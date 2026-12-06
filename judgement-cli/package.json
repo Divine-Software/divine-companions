@@ -16,12 +16,6 @@
     "build/package*",
     "src"
   ],
-  "jest": {
-    "testMatch": [
-      "<rootDir>/build/test/**/*.test.js"
-    ],
-    "collectCoverage": true
-  },
   "dependencies": {
     "commander": "^11.0.0",
     "safe-stable-stringify": "^2.4.3",
