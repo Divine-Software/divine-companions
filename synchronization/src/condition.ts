@@ -62,15 +62,22 @@ export class SignalBase<T, W> {
                 aborted: false,
             };
 
-            if (timeout !== undefined) {
-                timer = setTimeout(() => {
-                    timer = undefined;
-                    waiter.aborted = true;
-                    resolve(undefined);
-                }, timeout);
-            }
-
             this._waiters.push(makeQueueData(waiter));
+
+            if (timeout !== undefined) {
+                const limit = 2 ** 31 - 1;
+                const until = Date.now() + timeout;
+                const rearm = () => {
+                    const remaining = Math.max(until - Date.now(), 0);
+
+                    timer = setTimeout(remaining > limit ? rearm : () => {
+                        waiter.aborted = true;
+                        resolve(undefined);
+                    }, Math.min(remaining, limit));
+                };
+
+                rearm();
+            }
         });
     }
 }
