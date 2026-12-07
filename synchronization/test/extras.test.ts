@@ -7,6 +7,12 @@ function sleep(timeout: number): Promise<void> {
 }
 
 describe('Barrier', () => {
+    it('requires a positive integer number of parties', () => {
+        for (const parties of [0, -1, 1.5, NaN, Infinity]) {
+            expect(() => new Barrier(parties)).toThrow(RangeError);
+        }
+    });
+
     it('releases all waiters when full', async () => {
         const barrier = new Barrier(10);
         const fibers = [];
@@ -25,6 +31,21 @@ describe('Barrier', () => {
         await barrier.wait(); // Release barrier
         await Promise.all(fibers);
         expect(counter).toBe(99);
+    });
+
+    it('rejects extra arrivals until the current generation completes', async () => {
+        const barrier = new Barrier(2);
+        const firstPhase1 = barrier.phase1();
+        const secondPhase1 = barrier.phase1();
+        await Promise.all([firstPhase1, secondPhase1]);
+
+        const firstPhase2 = barrier.phase2();
+        await expect(barrier.phase1()).rejects.toThrow(RangeError);
+
+        const secondPhase2 = barrier.phase2();
+        await Promise.all([firstPhase2, secondPhase2]);
+
+        await Promise.all([barrier.wait(), barrier.wait()]);
     });
 });
 

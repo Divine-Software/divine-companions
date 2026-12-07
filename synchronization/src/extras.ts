@@ -2,14 +2,23 @@ import { Semaphore } from './semaphore'
 
 export class Barrier {
     private _counter = 0;
+    private _callers = 0;
     private _turnslide1 = new Semaphore(0);
     private _turnslide2 = new Semaphore(0);
 
     constructor(private _parties: number) {
-        // All done
+        if (!Number.isInteger(_parties) || _parties < 1) {
+            throw new RangeError('Barrier parties must be a positive integer');
+        }
     }
 
     async phase1(): Promise<void> {
+        if (this._callers >= this._parties) {
+            throw new RangeError('Too many callers entered the barrier');
+        }
+
+        ++this._callers;
+
         if (++this._counter === this._parties) {
             for (let i = 0; i < this._parties; ++i) {
                 this._turnslide1.signal();
@@ -21,6 +30,8 @@ export class Barrier {
 
     async phase2(): Promise<void> {
         if (--this._counter === 0) {
+            this._callers = 0;
+
             for (let i = 0; i < this._parties; ++i) {
                 this._turnslide2.signal();
             }
