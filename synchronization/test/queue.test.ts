@@ -30,6 +30,53 @@ describe('Queue', () => {
 });
 
 function testBlockingQueue<W>(newQueue: (capacity: number) => BlockingQueue<string, W>, newValue: (data: string) => W) {
+    it('requires a positive integer capacity', () => {
+        for (const capacity of [0, -1, 0.5, NaN, Infinity, -Infinity]) {
+            expect(() => newQueue(capacity)).toThrow(RangeError);
+        }
+    });
+
+    it('rejects pushes and waits on a closed queue', async () => {
+        const q = newQueue(1);
+        q.close();
+
+        const closed = expect.objectContaining({ name: 'InvalidStateError' });
+        expect(() => q.isEmpty()).toThrow(closed);
+        expect(() => q.isFull()).toThrow(closed);
+        expect(() => q.push(newValue('one'))).toThrow(closed);
+        await expect(q.shiftOrWait()).rejects.toMatchObject({ name: 'InvalidStateError' });
+        await expect(q.pushOrWait(newValue('one'))).rejects.toMatchObject({ name: 'InvalidStateError' });
+    });
+
+    it('wakes and rejects all waiting readers and writers when closed', async () => {
+        const empty = newQueue(1);
+        const full = newQueue(1);
+        full.push(newValue('one'));
+
+        const waiters: Promise<unknown>[] = [
+            empty.shiftOrWait(),
+            empty.shiftOrWait(1000),
+            full.pushOrWait(newValue('two')),
+            full.pushOrWait(newValue('three'), 1000),
+        ];
+        let settled = 0;
+        for (const waiter of waiters) {
+            void waiter.then(
+                () => { ++settled; },
+                () => { ++settled; },
+            );
+        }
+
+        empty.close();
+        full.close();
+        await new Promise<void>((resolve) => setImmediate(resolve));
+        expect(settled).toBe(waiters.length);
+        for (const waiter of waiters) {
+            await expect(waiter).rejects.toBeInstanceOf(DOMException);
+            await expect(waiter).rejects.toMatchObject({ name: 'InvalidStateError' });
+        }
+    });
+
     it('wakes a reader for each pushed item', async () => {
         const q = newQueue(2);
         const readers = [q.shiftOrWait(), q.shiftOrWait()];
