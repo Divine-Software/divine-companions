@@ -1,14 +1,10 @@
 import { BlockingQueue, DRRData, FairQueue, Queue } from './queue';
 
-class FilteredQueue<T, W> {
-    constructor(private _queue: BlockingQueue<T, W>, private _filter: (data: W) => boolean) {
+class SubscriberQueue<T, W> {
+    constructor(private _queue: BlockingQueue<T, W>, public readonly matches: (data: W) => boolean) {
     }
 
-    push(data: W) {
-        if (!this._filter(data)) {
-            return null;
-        }
-
+    push(data: W): number | null {
         try {
             return this._queue.push(data);
         } catch (err) {
@@ -20,11 +16,7 @@ class FilteredQueue<T, W> {
         }
     }
 
-    async pushOrWait(data: W, timeout?: number) {
-        if (!this._filter(data)) {
-            return null;
-        }
-
+    async pushOrWait(data: W, timeout?: number): Promise<number | null | undefined> {
         try {
             return await this._queue.pushOrWait(data, timeout);
         } catch (err) {
@@ -46,7 +38,7 @@ class FilteredQueue<T, W> {
 }
 
 abstract class PubSubBase<T, W> {
-    private _topic = new Set<FilteredQueue<T, W>>();
+    private _topic = new Set<SubscriberQueue<T, W>>();
 
     constructor(protected _capacity = Number.MAX_SAFE_INTEGER) {
         if (!Number.isInteger(this._capacity) || this._capacity < 1) {
@@ -55,19 +47,16 @@ abstract class PubSubBase<T, W> {
     }
 
     publish(data: W): number {
-        let result = 0;
-
-        for (const queue of this._topic) {
-            if (queue.push(data) !== null) {
-                ++result;
-            }
-        }
-
-        return result;
+        return [...this._topic]
+            .filter((queue) => queue.matches(data))
+            .filter((queue) => queue.push(data) !== null)
+            .length;
     }
 
     async publishOrWait(data: W, timeout?: number): Promise<number> {
-        const result = await Promise.all([...this._topic].map((queue) => queue.pushOrWait(data, timeout)));
+        const result = await Promise.all([...this._topic]
+            .filter((queue) => queue.matches(data))
+            .map((queue) => queue.pushOrWait(data, timeout)));
 
         return result.filter((res) => res !== undefined && res !== null).length;
     }
@@ -95,7 +84,7 @@ abstract class PubSubBase<T, W> {
         return gen;
     }
 
-    private async* _subscribe(queue: FilteredQueue<T, W>, timeout: number | undefined) {
+    private async* _subscribe(queue: SubscriberQueue<T, W>, timeout: number | undefined) {
         try {
             yield undefined; // Start
 
@@ -112,17 +101,17 @@ abstract class PubSubBase<T, W> {
         return this._topic.size;
     }
 
-    protected abstract _createQueue(filter: (value: T) => boolean): FilteredQueue<T, W>;
+    protected abstract _createQueue(filter: (value: T) => boolean): SubscriberQueue<T, W>;
 }
 
 export class PubSub<T> extends PubSubBase<T, T> {
-    protected override _createQueue(filter: (value: T) => boolean): FilteredQueue<T, T> {
-        return new FilteredQueue(new Queue<T>(this._capacity), filter);
+    protected override _createQueue(filter: (value: T) => boolean): SubscriberQueue<T, T> {
+        return new SubscriberQueue(new Queue<T>(this._capacity), filter);
     }
 }
 
 export class FairPubSub<T> extends PubSubBase<T, DRRData<T>> {
-    protected override _createQueue(filter: (value: T) => boolean): FilteredQueue<T, DRRData<T>> {
-        return new FilteredQueue(new FairQueue<T>(this._capacity), (data: DRRData<T>) => filter(data.data));
+    protected override _createQueue(filter: (value: T) => boolean): SubscriberQueue<T, DRRData<T>> {
+        return new SubscriberQueue(new FairQueue<T>(this._capacity), (data: DRRData<T>) => filter(data.data));
     }
 }

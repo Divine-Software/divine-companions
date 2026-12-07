@@ -109,6 +109,26 @@ function testSubscriptionCleanup<W>(
         });
     }
 
+    for (const method of ['publish', 'publishOrWait'] as const) {
+        it(`does not deliver to any subscriber when a filter throws in ${method}`, async () => {
+            const ps = newPubSub();
+            const failure = new Error('filter failed');
+            const healthy = ps.subscribe();
+            const failing = ps.subscribe((data) => {
+                if (data === 'bad') {
+                    throw failure;
+                }
+                return false;
+            });
+
+            await expect((async () => ps[method](newValue('bad')))()).rejects.toBe(failure);
+
+            expect(ps.publish(newValue('next'))).toBe(1);
+            expect((await healthy.next()).value).toBe('next');
+            await Promise.all([healthy.return(), failing.return()]);
+        });
+    }
+
     it('does not publish to a full subscriber queue', async () => {
         const ps = newPubSub();
         const sub = ps.subscribe();
