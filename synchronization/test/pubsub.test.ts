@@ -2,7 +2,154 @@ import { expect } from 'expect';
 import { describe, it } from 'node:test';
 import { PubSub, FairPubSub } from '../src';
 
+function testSubscriptionCleanup<W>(
+    newPubSub: () => {
+        readonly subscribers: number;
+        subscribe(filter?: (data: string) => boolean): AsyncGenerator<string, void>;
+        publish(data: W): number;
+        publishOrWait(data: W): Promise<number>;
+    },
+    newValue: (data: string) => W,
+) {
+    it('cleans up a subscription returned before its first next', async () => {
+        const ps = newPubSub();
+        const sub = ps.subscribe();
+        expect(ps.subscribers).toBe(1);
+
+        await sub.return();
+
+        expect(ps.subscribers).toBe(0);
+        expect(ps.publish(newValue('message'))).toBe(0);
+    });
+
+    it('settles a blocked publisher when its subscriber returns', async () => {
+        const ps = newPubSub();
+        const sub = ps.subscribe();
+        expect(ps.publish(newValue('first'))).toBe(1);
+        expect((await sub.next()).value).toBe('first');
+        expect(ps.publish(newValue('second'))).toBe(1);
+
+        const pending = ps.publishOrWait(newValue('third'));
+        let settled = false;
+        void pending.then(
+            () => { settled = true; },
+            () => { settled = true; },
+        );
+        await new Promise<void>((resolve) => setImmediate(resolve));
+        expect(settled).toBe(false);
+
+        await sub.return();
+        await new Promise<void>((resolve) => setImmediate(resolve));
+
+        expect(ps.subscribers).toBe(0);
+        expect(settled).toBe(true);
+        await expect(pending).resolves.toBe(0);
+    });
+
+    it('delivers to remaining subscribers when one closes during a publish', async () => {
+        const ps = newPubSub();
+        const closing = ps.subscribe();
+        const active = ps.subscribe();
+
+        expect(ps.publish(newValue('first'))).toBe(2);
+        expect((await closing.next()).value).toBe('first');
+        expect((await active.next()).value).toBe('first');
+        expect(ps.publish(newValue('second'))).toBe(2);
+
+        const pending = ps.publishOrWait(newValue('third'));
+        let settled = false;
+        void pending.then(
+            () => { settled = true; },
+            () => { settled = true; },
+        );
+        await closing.return();
+        await new Promise<void>((resolve) => setImmediate(resolve));
+        expect(settled).toBe(false);
+
+        expect((await active.next()).value).toBe('second');
+        await new Promise<void>((resolve) => setImmediate(resolve));
+        expect(settled).toBe(true);
+        await expect(pending).resolves.toBe(1);
+        expect((await active.next()).value).toBe('third');
+        await active.return();
+    });
+
+    it('propagates an InvalidStateError thrown by a filter', async () => {
+        const ps = newPubSub();
+        const failure = new DOMException('filter failed', 'InvalidStateError');
+        const sub = ps.subscribe(() => { throw failure; });
+
+        await expect(ps.publishOrWait(newValue('message'))).rejects.toBe(failure);
+        await sub.return();
+    });
+
+    for (const full of [false, true]) {
+        it(`propagates filter RangeErrors when the subscriber queue is ${full ? 'full' : 'not full'}`, async () => {
+            const ps = newPubSub();
+            const failure = new RangeError('filter failed');
+            const sub = ps.subscribe((data) => {
+                if (data === 'bad') {
+                    throw failure;
+                }
+                return true;
+            });
+            if (full) {
+                expect(ps.publish(newValue('first'))).toBe(1);
+            }
+
+            let thrown: unknown;
+            try {
+                ps.publish(newValue('bad'));
+            } catch (error) {
+                thrown = error;
+            }
+
+            await sub.return();
+            expect(thrown).toBe(failure);
+        });
+    }
+
+    it('does not publish to a full subscriber queue', async () => {
+        const ps = newPubSub();
+        const sub = ps.subscribe();
+
+        expect(ps.publish(newValue('first'))).toBe(1);
+        expect(ps.publish(newValue('second'))).toBe(0);
+        await sub.return();
+    });
+
+    it('waits for a pending next before returning a subscription', async () => {
+        const ps = newPubSub();
+        const sub = ps.subscribe();
+        const next = sub.next();
+        let nextSettled = false;
+        void next.then(
+            () => { nextSettled = true; },
+            () => { nextSettled = true; },
+        );
+
+        const returning = sub.return();
+        let returnSettled = false;
+        void returning.then(
+            () => { returnSettled = true; },
+            () => { returnSettled = true; },
+        );
+        await new Promise<void>((resolve) => setImmediate(resolve));
+
+        expect(nextSettled).toBe(false);
+        expect(returnSettled).toBe(false);
+        expect(ps.subscribers).toBe(1);
+
+        expect(ps.publish(newValue('message'))).toBe(1);
+        expect(await next).toEqual({ value: 'message', done: false });
+        expect(await returning).toEqual({ value: undefined, done: true });
+        expect(ps.subscribers).toBe(0);
+    });
+}
+
 describe('PubSub', () => {
+    testSubscriptionCleanup(() => new PubSub<string>(1), (data) => data);
+
     it('rejects undefined', async () => {
         const ps = new PubSub<string>();
         ps.subscribe();
@@ -104,6 +251,19 @@ describe('PubSub', () => {
 });
 
 describe('FairPubSub', () => {
+    testSubscriptionCleanup(
+        () => new FairPubSub<string>(1),
+        (data) => ({ id: 'id', data, size: 1 }),
+    );
+
+    it('propagates invalid queue item errors', async () => {
+        const ps = new FairPubSub<string>();
+        const sub = ps.subscribe();
+
+        await expect(ps.publishOrWait({ id: 'id', data: 'message', size: NaN })).rejects.toThrow(TypeError);
+        await sub.return();
+    });
+
     it('delivers messages fairly', async () => {
         const ps = new FairPubSub<string>();
         const s1 = ps.subscribe();
