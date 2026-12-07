@@ -9,8 +9,7 @@ something else might be executed before control is handed back to your callback.
 This library contains a classical set of high-quality synchronization primitives that can be used to protect critical
 sections in such code.
 
-It's written in *TypeScript* (which means it provides excellent IDE/editor support out of the box) and down-compiled to
-ES5, so it works equally well in *Node.js* or in any web browser (a `Promise` polyfill might be required, though).
+It's written in *TypeScript* and works equally well in *Node.js* or in any web browser.
 
 ## About fairness
 
