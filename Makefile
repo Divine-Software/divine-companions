@@ -37,7 +37,7 @@ release:	pristine prepare						## Bump all package versions and generate change-
 
 publish:	pristine clean build test					## Publish all new packages to NPM
 	pnpm publish -r --access public
-	GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=tag.gpgSign GIT_CONFIG_VALUE_0=true pnpm exec changeset tag
+	GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=tag.gpgSign GIT_CONFIG_VALUE_0=true pnpm exec changeset git-tag
 
 pristine:
 	@[[ -z "$$(git status --porcelain)" ]] || (git status; false)

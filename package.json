@@ -8,7 +8,7 @@
   "bugs": "https://github.com/Divine-Software/companions/issues",
   "private": true,
   "devDependencies": {
-    "@changesets/cli": "^2.26.2",
+    "@changesets/cli": "^3.1.0",
     "@eslint/js": "^10.0.1",
     "@types/node": "^20.8.2",
     "eslint": "^10.16.0",
