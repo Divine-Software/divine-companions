@@ -1,4 +1,4 @@
-import { Deque, type NonBlockingQueue } from './private/queue';
+import { Deque, type FilterableQueue } from './private/queue';
 
 class Flow<T> {
     queue   = new Deque<{ data: T, size: number}>();
@@ -11,7 +11,7 @@ export interface DRRData<T> {
     size: number;
 }
 
-export class DRRQueue<T> implements NonBlockingQueue<T, DRRData<T>> {
+export class DRRQueue<T> implements FilterableQueue<T, DRRData<T>> {
     private _activeFlow:  Flow<T> | undefined;
     private _activeList:  Deque<Flow<T>>;
     private _quantumSize: number;
@@ -68,6 +68,17 @@ export class DRRQueue<T> implements NonBlockingQueue<T, DRRData<T>> {
         }
 
         return result;
+    }
+
+    filter(keep: (data: T) => boolean): void {
+        for (const flow of Object.values(this._flows)) {
+            const length = flow.queue.length;
+
+            flow.queue.filter((item) => keep(item.data));
+            this._length -= length - flow.queue.length;
+        }
+
+        this._activeList.filter((flow) => !flow.queue.isEmpty());
     }
 
     private _processActiveFlow(): T | undefined {

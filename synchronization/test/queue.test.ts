@@ -1,7 +1,22 @@
 import { expect } from 'expect';
 import { describe, it } from 'node:test';
 import { DRRData, FairQueue, Queue } from '../src';
-import { BlockingQueue } from '../src/private/queue';
+import { BlockingQueue, Deque } from '../src/private/queue';
+
+describe('Deque', () => {
+    it('filters items in order', () => {
+        const d = new Deque<number>();
+        [1, 2, 3, 4, 5].forEach((n) => d.push(n));
+
+        d.filter((n) => n % 2 === 1);
+        expect(d.toArray()).toEqual([1, 3, 5]);
+
+        d.filter(() => false);
+        expect(d.length).toBe(0);
+        d.push(6);
+        expect(d.toArray()).toEqual([6]);
+    });
+});
 
 describe('Queue', () => {
     it('preserves order', () => {

@@ -8,6 +8,10 @@ export interface NonBlockingQueue<T, W> {
     shift(): T | undefined;
 }
 
+export interface FilterableQueue<T, W> extends NonBlockingQueue<T, W> {
+    filter(keep: (data: T) => boolean): void;
+}
+
 export abstract class BlockingQueue<T, W> implements NonBlockingQueue<T, W>{
     private   _readCondition  = new Condition();
 
@@ -94,5 +98,11 @@ export abstract class BlockingQueue<T, W> implements NonBlockingQueue<T, W>{
     }
 }
 
-export class Deque<T> extends Denque<T> implements NonBlockingQueue<T, T> {
+export class Deque<T> extends Denque<T> implements FilterableQueue<T, T> {
+    filter(keep: (data: T) => boolean): void {
+        const kept = this.toArray().filter(keep);
+
+        this.clear();
+        kept.forEach((data) => this.push(data));
+    }
 }

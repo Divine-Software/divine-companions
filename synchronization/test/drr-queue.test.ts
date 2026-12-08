@@ -71,3 +71,39 @@ queues.forEach(([name, createQueue]) => describe(name, () => {
         expect([q.shift(), q.shift(), q.shift()]).toEqual([11, 31, 21]);
     });
 }));
+
+describe('DRRQueue.filter', () => {
+    it('removes items while keeping the length and fair order', () => {
+        const q = new DRRQueue<number>();
+        q.push({ id: 'a', data: 1, size: 1 });
+        q.push({ id: 'a', data: 2, size: 1 });
+        q.push({ id: 'a', data: 3, size: 1 });
+        q.push({ id: 'b', data: 4, size: 1 });
+        q.push({ id: 'b', data: 5, size: 1 });
+        q.push({ id: 'c', data: 6, size: 1 });
+
+        q.filter((data) => data !== 2 && data !== 6);
+
+        expect(q.length).toBe(4);
+        expect([q.shift(), q.shift(), q.shift(), q.shift(), q.shift()]).toEqual([1, 4, 3, 5, undefined]);
+        expect(q.length).toBe(0);
+    });
+
+    it('reuses flows emptied by filtering', () => {
+        const q = new DRRQueue<number>();
+        q.push({ id: 'a', data: 1, size: 1 });
+        q.push({ id: 'a', data: 2, size: 1 });
+        q.push({ id: 'b', data: 3, size: 1 });
+        q.push({ id: 'c', data: 4, size: 1 });
+        expect(q.shift()).toBe(1); // 'a' is now the active flow
+
+        q.filter((data) => data !== 2 && data !== 4);
+        q.push({ id: 'a', data: 5, size: 1 });
+        q.push({ id: 'c', data: 6, size: 1 });
+
+        expect(q.length).toBe(3);
+        // 'a' used its quantum on 1, so its new item waits until after 'b' and 'c'
+        expect([q.shift(), q.shift(), q.shift(), q.shift()]).toEqual([3, 6, 5, undefined]);
+        expect(q.length).toBe(0);
+    });
+});

@@ -1,5 +1,5 @@
 import { type DRRData, DRRQueue } from './drr-queue';
-import { Deque, type NonBlockingQueue } from './private/queue';
+import { Deque, type FilterableQueue } from './private/queue';
 
 interface Waiter<T> {
     callback: (value: T) => void;
@@ -8,8 +8,9 @@ interface Waiter<T> {
 
 abstract class SignalBase<T, W> {
     private _value: T | undefined;
+    private _aborted = 0;
 
-    constructor(private _waiters: NonBlockingQueue<Waiter<T>, W>) {}
+    constructor(private _waiters: FilterableQueue<Waiter<T>, W>) {}
 
     get value(): T | undefined {
         return this._value;
@@ -26,6 +27,8 @@ abstract class SignalBase<T, W> {
             if (!waiter.aborted) {
                 waiter.callback(value);
                 return true;
+            } else {
+                --this._aborted;
             }
         }
 
@@ -66,6 +69,11 @@ abstract class SignalBase<T, W> {
                     timer = setTimeout(remaining > limit ? rearm : () => {
                         waiter.aborted = true;
                         resolve(undefined);
+
+                        if (++this._aborted > this._waiters.length / 2) {
+                            this._waiters.filter((w) => !w.aborted);
+                            this._aborted = 0;
+                        }
                     }, Math.min(remaining, limit));
                 };
 

@@ -1,6 +1,7 @@
 import { expect } from 'expect';
 import { describe, it } from 'node:test';
 import { FairSignal, Signal, FairCondition, Condition } from '../src';
+import { Deque } from '../src/private/queue';
 
 describe('Signal', () => {
     it('rejects undefined', () => {
@@ -127,6 +128,25 @@ describe('Condition', () => {
         cond.notifyAll();
         expect(await waiters).toEqual(['A', 'B', 'C']);
     });
+
+    it('compacts timed-out waiters without losing live ones', async (t) => {
+        const filter = t.mock.method(Deque.prototype, 'filter');
+        const cond = new Condition();
+        let woken = 0;
+        const live = Array.from({ length: 10 }, () => cond.wait().then(() => ++woken));
+
+        for (let i = 0; i < 100; ++i) {
+            expect(await cond.wait(0)).toBe(false);
+        }
+
+        // Compacts periodically, not on every timeout
+        expect(filter.mock.callCount()).toBeGreaterThan(0);
+        expect(filter.mock.callCount()).toBeLessThanOrEqual(10);
+
+        cond.notifyAll();
+        await Promise.all(live);
+        expect(woken).toBe(10);
+    });
 });
 
 describe('FairCondition', () => {
@@ -137,6 +157,24 @@ describe('FairCondition', () => {
         const waiters = Promise.all([cond.wait('1').then(() => ++counter), cond.wait('1').then(() => ++counter), cond.wait('2').then(() => ++counter)]);
         cond.notifyAll();
         expect(await waiters).toEqual([1, 3, 2]);
+    });
+
+    it('wakes live waiters fairly after compacting timed-out waiters', async (t) => {
+        const filter = t.mock.method(Deque.prototype, 'filter');
+        const cond = new FairCondition();
+        const order: string[] = [];
+        const live = [cond.wait('1').then(() => order.push('a')),
+                      cond.wait('1').then(() => order.push('b')),
+                      cond.wait('2').then(() => order.push('c'))];
+
+        for (let i = 0; i < 20; ++i) {
+            expect(await cond.wait(i % 2 ? '1' : '3', 0)).toBe(false);
+        }
+
+        expect(filter.mock.callCount()).toBeGreaterThan(0);
+        cond.notifyAll();
+        await Promise.all(live);
+        expect(order).toEqual(['a', 'c', 'b']);
     });
 
     it('rejects a non-string flow ID', async () => {
