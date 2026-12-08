@@ -39,7 +39,7 @@
     "src"
   ],
   "dependencies": {
-    "denque": "^1.4.0",
+    "denque": "^2.1.0",
     "tslib": "^2.0.0"
   }
 }

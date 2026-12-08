@@ -5,7 +5,6 @@ import { Writable } from 'stream';
 import Syslog from 'syslog-client';
 import { InspectOptions } from 'util';
 
-/* eslint-disable @typescript-eslint/ban-types */
 /* eslint-disable no-control-regex */
 
 const Facility: Record<Facility, number> = {
@@ -284,6 +283,7 @@ export class SysConsole extends console.Console implements Console, SysConsoleFu
         return this;
     }
 
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
     private _wrapper(name: string, fn: Function, args: ArrayLike<any>): any {
         try {
             ++this._counter;

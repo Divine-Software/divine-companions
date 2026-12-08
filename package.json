@@ -9,15 +9,14 @@
   "private": true,
   "devDependencies": {
     "@changesets/cli": "^2.26.2",
+    "@eslint/js": "^10.0.1",
     "@types/node": "^20.8.2",
-    "@typescript-eslint/eslint-plugin": "^6.7.4",
-    "@typescript-eslint/parser": "^6.7.4",
-    "eslint": "^8.50.0",
-    "eslint-import-resolver-node": "~0.3.9",
-    "eslint-plugin-import": "^2.28.1",
-    "eslint-plugin-jsdoc": "^46.8.2",
+    "eslint": "^10.16.0",
+    "eslint-plugin-import-x": "^4.19.0",
     "expect": "^30.5.2",
-    "typescript": "~5.2.2"
+    "globals": "^17.15.0",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.75.0"
   },
   "packageManager": "pnpm@12.28.0",
   "devEngines": {

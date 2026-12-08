@@ -1,7 +1,7 @@
 const hasOwn = (object: object, property: PropertyKey) => Object.prototype.hasOwnProperty.call(Object(object), property);
 
 type DeepPartialOrNull<T> =
-    // eslint-disable-next-line @typescript-eslint/ban-types
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
     T extends Function ? T :
     T extends object ? { [P in keyof T]?: DeepPartialOrNull<T[P]> | null } :
     T;
@@ -94,7 +94,7 @@ translated.current = <Base extends BaseTranslation<unknown>>(base: Base): Base =
 
 let current: T9NProxyHandler<unknown, Translation<BaseTranslation<unknown>>> | undefined;
 
-// eslint-disable-next-line @typescript-eslint/ban-types
+// eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
 const interpolator = (root: typeof current, thisArg: object, value: Function): Function => {
     return (...args: unknown[]) => {
         const previous = current;
@@ -113,7 +113,7 @@ class T9NProxyHandler<T, Tr extends Translation<BaseTranslation<T>> & object> im
         this._root ??= this;
      }
 
-    get<K extends keyof Tr>(target: Tr, _pname: string | symbol): Tr[K] | undefined {
+    get<K extends keyof Tr>(target: Tr, _pname: string | symbol): unknown {
         const pname = _pname as K;
         const cands = this._candidates.map((c) => c?.[pname]).filter((v) => v != undefined /* [sic] not null/undefined */);
         const value = this._candidates[0]![pname] == undefined /* [sic] if base prop is null/undefined */ ? undefined : cands[cands.length - 1];

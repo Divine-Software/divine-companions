@@ -1,6 +1,6 @@
 {
     "compilerOptions": {
-        "module": "CommonJS",
+        "module": "Node16",
         "target": "ES2018",
         "lib": ["ES2019"],
 
@@ -9,11 +9,8 @@
         "declarationMap": true,
         "inlineSourceMap": true,
 
-        "emitDecoratorMetadata": true,
-        "esModuleInterop": true,
-        "experimentalDecorators": true,
         "importHelpers": true,
-        "moduleResolution": "Node",
+        "isolatedModules": true,
         "resolveJsonModule": true,
 
         "strict": true,
