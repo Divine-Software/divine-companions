@@ -276,6 +276,14 @@ describe('FairPubSub', () => {
         (data) => ({ id: 'id', data, size: 1 }),
     );
 
+    it('throws when publishing an invalid queue item', async () => {
+        const ps = new FairPubSub<string>();
+        const sub = ps.subscribe();
+
+        expect(() => ps.publish({ id: 'id', data: 'message', size: -1 })).toThrow(RangeError);
+        await sub.return();
+    });
+
     it('propagates invalid queue item errors', async () => {
         const ps = new FairPubSub<string>();
         const sub = ps.subscribe();

@@ -16,7 +16,7 @@ export abstract class BlockingQueue<T, W> implements NonBlockingQueue<T, W>{
     private   _readCondition  = new Condition();
 
     constructor(private _queue: NonBlockingQueue<T, W>, protected _capacity = Number.MAX_SAFE_INTEGER) {
-        if (!Number.isInteger(this._capacity) || this._capacity < 1) {
+        if (!Number.isSafeInteger(this._capacity) || this._capacity < 1) {
             throw new RangeError('Capacity must be a positive integer');
         }
     }

@@ -104,6 +104,23 @@ describe('FairMutex', () => {
     });
 });
 
+for (const SemaphoreType of [Semaphore, FairSemaphore]) {
+    describe(`${SemaphoreType.name} initial count`, () => {
+        it('rejects invalid counts', () => {
+            for (const count of [NaN, Infinity, -1, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
+                expect(() => new SemaphoreType(count)).toThrow(RangeError);
+            }
+        });
+
+        it('accepts zero and starts without permits', () => {
+            const semaphore = new SemaphoreType(0);
+            expect(semaphore.take()).toBe(false);
+            semaphore.signal();
+            expect(semaphore.take()).toBe(true);
+        });
+    });
+}
+
 describe('FairSemaphore', () => {
     it('restores its count when a contended wait rejects', async () => {
         const semaphore = new FairSemaphore(1);

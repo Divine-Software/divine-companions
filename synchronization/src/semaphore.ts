@@ -4,6 +4,9 @@ export class Semaphore {
     private _cond = new Condition();
 
     constructor(private _value: number) {
+        if (!Number.isSafeInteger(_value) || _value < 0) {
+            throw new RangeError('Initial semaphore count must be a non-negative safe integer');
+        }
     }
 
     async protect<T>(func: () => Promise<T> | T): Promise<T> {
@@ -81,6 +84,9 @@ export class FairSemaphore {
     private _cond = new FairCondition();
 
     constructor(private _value: number) {
+        if (!Number.isSafeInteger(_value) || _value < 0) {
+            throw new RangeError('Initial semaphore count must be a non-negative safe integer');
+        }
     }
 
     async protect<T>(id: string, func: () => Promise<T> | T): Promise<T> {

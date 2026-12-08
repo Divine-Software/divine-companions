@@ -7,15 +7,7 @@ class SubscriberQueue<T, W> {
     }
 
     push(data: W): number | null {
-        try {
-            return this._queue.push(data);
-        } catch (err) {
-            if (err instanceof RangeError) {
-                return null;
-            } else {
-                throw err;
-            }
-        }
+        return this._queue.isFull() ? null : this._queue.push(data);
     }
 
     async pushOrWait(data: W, timeout?: number): Promise<number | null | undefined> {
@@ -43,7 +35,7 @@ abstract class PubSubBase<T, W> {
     private _topic = new Set<SubscriberQueue<T, W>>();
 
     constructor(protected _capacity = Number.MAX_SAFE_INTEGER) {
-        if (!Number.isInteger(this._capacity) || this._capacity < 1) {
+        if (!Number.isSafeInteger(this._capacity) || this._capacity < 1) {
             throw new RangeError('Capacity must be a positive integer');
         }
     }

@@ -7,7 +7,7 @@ export class Barrier {
     private _turnslide2 = new Semaphore(0);
 
     constructor(private _parties: number) {
-        if (!Number.isInteger(_parties) || _parties < 1) {
+        if (!Number.isSafeInteger(_parties) || _parties < 1) {
             throw new RangeError('Barrier parties must be a positive integer');
         }
     }
