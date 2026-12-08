@@ -102,8 +102,38 @@ describe('DRRQueue.filter', () => {
         q.push({ id: 'c', data: 6, size: 1 });
 
         expect(q.length).toBe(3);
-        // 'a' used its quantum on 1, so its new item waits until after 'b' and 'c'
-        expect([q.shift(), q.shift(), q.shift(), q.shift()]).toEqual([3, 6, 5, undefined]);
+        // Flows emptied by filtering rejoin the round in the order they get new items
+        expect([q.shift(), q.shift(), q.shift(), q.shift()]).toEqual([3, 5, 6, undefined]);
         expect(q.length).toBe(0);
+    });
+});
+
+describe('DRRQueue deficit', () => {
+    it('does not keep credit from before a flow went idle', () => {
+        const q = new DRRQueue<string>(3);
+        q.push({ id: 'a', data: 'a0', size: 1 });
+        expect(q.shift()).toBe('a0'); // 'a' has 2 credits left, but is now idle
+        expect(q.shift()).toBe(undefined);
+
+        for (const id of ['a', 'b']) {
+            for (let i = 1; i <= 5; ++i) {
+                q.push({ id, data: `${id}${i}`, size: 1 });
+            }
+        }
+
+        const result = Array.from({ length: 10 }, () => q.shift());
+        expect(result).toEqual(['a1', 'a2', 'a3', 'b1', 'b2', 'b3', 'a4', 'a5', 'b4', 'b5']);
+    });
+
+    it('sends a flow that just emptied to the back of the round', () => {
+        const q = new DRRQueue<string>(3);
+        q.push({ id: 'a', data: 'a0', size: 1 });
+        q.push({ id: 'b', data: 'b0', size: 1 });
+        q.push({ id: 'b', data: 'b1', size: 1 });
+
+        expect(q.shift()).toBe('a0'); // 'a' is empty with 2 credits left
+        q.push({ id: 'a', data: 'a1', size: 1 });
+
+        expect([q.shift(), q.shift(), q.shift(), q.shift()]).toEqual(['b0', 'b1', 'a1', undefined]);
     });
 });

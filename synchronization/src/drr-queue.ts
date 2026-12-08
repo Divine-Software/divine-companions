@@ -76,9 +76,20 @@ export class DRRQueue<T> implements FilterableQueue<T, DRRData<T>> {
 
             flow.queue.filter((item) => keep(item.data));
             this._length -= length - flow.queue.length;
+            this._deactivateIfEmpty(flow);
         }
 
         this._activeList.filter((flow) => !flow.queue.isEmpty());
+    }
+
+    private _deactivateIfEmpty(flow: Flow<T>): void {
+        if (flow.queue.isEmpty()) {
+            flow.deficit = 0;
+
+            if (this._activeFlow === flow) {
+                this._activeFlow = undefined;
+            }
+        }
     }
 
     private _processActiveFlow(): T | undefined {
@@ -92,6 +103,8 @@ export class DRRQueue<T> implements FilterableQueue<T, DRRData<T>> {
                 activeFlow.deficit -= next.size;
                 activeQueue.shift();
                 --this._length;
+                this._deactivateIfEmpty(activeFlow);
+
                 return next.data;
             }
              else {
