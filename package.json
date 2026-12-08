@@ -19,7 +19,12 @@
     "expect": "^30.5.2",
     "typescript": "~5.2.2"
   },
-  "pnpm": {
-    "onlyBuiltDependencies": []
+  "packageManager": "pnpm@12.28.0",
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "26.14.0",
+      "onFail": "download"
+    }
   }
 }

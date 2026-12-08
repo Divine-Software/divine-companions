@@ -4,3 +4,6 @@ packages:
   - localization
   - synchronization
   - sysconsole
+
+linkWorkspacePackages: false
+publicHoistPattern: []
