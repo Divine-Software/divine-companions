@@ -4,6 +4,11 @@ packages:
   - localization
   - synchronization
   - sysconsole
-
+blockExoticSubdeps: true
 linkWorkspacePackages: false
+minimumReleaseAge: 10080
 publicHoistPattern: []
+strictDepBuilds: true
+trustPolicy: no-downgrade
+trustPolicyIgnoreAfter: 525600
+virtualStoreType: global
