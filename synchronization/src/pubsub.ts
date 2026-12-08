@@ -1,4 +1,6 @@
-import { BlockingQueue, DRRData, FairQueue, Queue } from './queue';
+import { type DRRData } from './drr-queue';
+import { type BlockingQueue } from './private/queue';
+import { FairQueue, Queue } from './queue';
 
 class SubscriberQueue<T, W> {
     constructor(private _queue: BlockingQueue<T, W>, public readonly matches: (data: W) => boolean) {

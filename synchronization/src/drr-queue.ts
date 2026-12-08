@@ -1,4 +1,4 @@
-import Deque from 'denque';
+import { Deque, type NonBlockingQueue } from './private/queue';
 
 class Flow<T> {
     queue   = new Deque<{ data: T, size: number}>();
@@ -11,7 +11,7 @@ export interface DRRData<T> {
     size: number;
 }
 
-export class DRRQueue<T> {
+export class DRRQueue<T> implements NonBlockingQueue<T, DRRData<T>> {
     private _activeFlow:  Flow<T> | undefined;
     private _activeList:  Deque<Flow<T>>;
     private _quantumSize: number;

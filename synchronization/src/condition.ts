@@ -1,22 +1,15 @@
-import Deque from 'denque';
-import { DRRData, DRRQueue } from './drr-queue';
-
-export interface BackingQueue<T, W> {
-    readonly length: number;
-
-    push(data: W): number;
-    shift(): T | undefined
-}
+import { type DRRData, DRRQueue } from './drr-queue';
+import { Deque, type NonBlockingQueue } from './private/queue';
 
 interface Waiter<T> {
     callback: (value: T) => void;
     aborted:  boolean;
 }
 
-export class SignalBase<T, W> {
+abstract class SignalBase<T, W> {
     private _value: T | undefined;
 
-    constructor(private _waiters: BackingQueue<Waiter<T>, W>) {}
+    constructor(private _waiters: NonBlockingQueue<Waiter<T>, W>) {}
 
     get value(): T | undefined {
         return this._value;
