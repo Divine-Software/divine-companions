@@ -137,3 +137,27 @@ describe('DRRQueue deficit', () => {
         expect([q.shift(), q.shift(), q.shift(), q.shift()]).toEqual(['b0', 'b1', 'a1', undefined]);
     });
 });
+
+describe('DRRQueue flows', () => {
+    it('forgets flows once they are empty', () => {
+        const q = new DRRQueue<number>();
+        const flowIds = () => Object.keys((q as unknown as { _flows: object })._flows);
+
+        for (let i = 0; i < 100; ++i) {
+            q.push({ id: `flow${i}`, data: i, size: 1 });
+        }
+
+        q.push({ id: 'kept', data: 100, size: 1 });
+        q.push({ id: 'kept', data: 101, size: 1 });
+
+        for (let i = 0; i <= 100; ++i) {
+            expect(q.shift()).toBe(i);
+        }
+
+        expect(flowIds()).toEqual(['kept']);
+
+        q.filter(() => false);
+        expect(flowIds()).toEqual([]);
+        expect(q.length).toBe(0);
+    });
+});

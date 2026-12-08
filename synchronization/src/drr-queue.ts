@@ -3,6 +3,8 @@ import { Deque, type FilterableQueue } from './private/queue';
 class Flow<T> {
     queue   = new Deque<{ data: T, size: number}>();
     deficit = 0;
+
+    constructor(readonly id: string) {}
 }
 
 export interface DRRData<T> {
@@ -45,7 +47,7 @@ export class DRRQueue<T> implements FilterableQueue<T, DRRData<T>> {
             throw new RangeError(`The size must be a positive finite number`);
         }
 
-        const flow  = this._flows[id] || (this._flows[id] = new Flow());
+        const flow  = this._flows[id] ??= new Flow(id);
         const count = flow.queue.push({ data: data, size: size });
 
         // If the flow is transitioning from 'no data' to 'some data' then push the flow into the active list
@@ -82,7 +84,7 @@ export class DRRQueue<T> implements FilterableQueue<T, DRRData<T>> {
 
     private _deactivateIfEmpty(flow: Flow<T>): void {
         if (flow.queue.isEmpty()) {
-            flow.deficit = 0;
+            delete this._flows[flow.id];
 
             if (this._activeFlow === flow) {
                 this._activeFlow = undefined;
