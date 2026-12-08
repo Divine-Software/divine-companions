@@ -34,10 +34,10 @@ queues.forEach(([name, createQueue]) => describe(name, () => {
         const undefinedData = () => q.push({ id: '', data: undefined as any, size: 0 });
         expect(undefinedData).toThrow(TypeError);
         expect(undefinedData).toThrow(`Queue cannot contain 'undefined' elements`);
-        for (const size of ["" as any, Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY, Number.NaN]) {
+        for (const size of ["" as any, 0, -1, Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY, Number.NaN]) {
             const invalidSize = () => q.push({ id: '', data: 0, size });
-            expect(invalidSize).toThrow(TypeError);
-            expect(invalidSize).toThrow(`The size must be a finite number`);
+            expect(invalidSize).toThrow(RangeError);
+            expect(invalidSize).toThrow(`The size must be a positive finite number`);
         }
     });
 

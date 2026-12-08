@@ -280,7 +280,7 @@ describe('FairPubSub', () => {
         const ps = new FairPubSub<string>();
         const sub = ps.subscribe();
 
-        await expect(ps.publishOrWait({ id: 'id', data: 'message', size: NaN })).rejects.toThrow(TypeError);
+        await expect(ps.publishOrWait({ id: 'id', data: 'message', size: NaN })).rejects.toThrow(RangeError);
         await sub.return();
     });
 

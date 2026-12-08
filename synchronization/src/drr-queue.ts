@@ -39,12 +39,10 @@ export class DRRQueue<T> implements FilterableQueue<T, DRRData<T>> {
 
         if (typeof id !== 'string') {
             throw new TypeError(`Flow ID must be a string; got ${typeof id}`);
-        }
-        else if (data === undefined) {
+        } else if (data === undefined) {
             throw new TypeError(`Queue cannot contain 'undefined' elements`);
-        }
-        else if (typeof size !== 'number' || !isFinite(size)) {
-            throw new TypeError(`The size must be a finite number`)
+        } else if (typeof size !== 'number' || !isFinite(size) || size <= 0) {
+            throw new RangeError(`The size must be a positive finite number`);
         }
 
         const flow  = this._flows[id] || (this._flows[id] = new Flow());
@@ -106,8 +104,7 @@ export class DRRQueue<T> implements FilterableQueue<T, DRRData<T>> {
                 this._deactivateIfEmpty(activeFlow);
 
                 return next.data;
-            }
-             else {
+            } else {
                 this._activeList.push(activeFlow);
             }
         }
