@@ -19,8 +19,8 @@ a duplicate ID.
 
 ## Timeouts, cancellation and closing
 
-The blocking `wait()`/`lock()` methods of `Condition`, `Signal`, `Semaphore` and `Mutex`accept either a timeout in
-milliseconds or an options object with `timeout` and/or `signal` (an `AbortSignal`):
+The blocking `wait()`/`lock()` methods of `Condition`, `Signal`, `Semaphore` and `Mutex`, as well as `pushOrWait()` and
+`shiftOrWait()` of `Queue` (and their fair variants) accept either a timeout in milliseconds or an options object with `timeout` and/or `signal` (an `AbortSignal`):
 
 * When the timeout expires, the call resolves to `false` (or `undefined` for signals).
 * When the signal is aborted, the call rejects with the signal's `reason`. An already aborted signal rejects at once.
@@ -29,6 +29,9 @@ These primitives can also be closed with `close(reason?)`, which rejects all cur
 (a `DOMException` named `InvalidStateError` by default). Releasing a closed primitive (`signal()`, `unlock()`,
 `notify()`) is allowed, so cleanup code in `finally` blocks keeps working during shutdown. `protect()` accepts a signal,
 but never a timeout.
+
+Closing a queue stops all writes and rejects blocked writers, but the remaining items can still be read. Readers get
+the close reason only once the queue is empty.
 
 ## Provided primitives
 

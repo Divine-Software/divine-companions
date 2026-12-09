@@ -1,5 +1,6 @@
 import Denque from 'denque';
-import { Condition } from '../condition';
+import { Condition, type UntimedWaitOptions, type WaitOptions } from '../condition';
+import { waitOptions } from './options';
 
 export interface NonBlockingQueue<T, W> {
     readonly length: number;
@@ -14,6 +15,7 @@ export interface FilterableQueue<T, W> extends NonBlockingQueue<T, W> {
 
 export abstract class BlockingQueue<T, W> implements NonBlockingQueue<T, W>{
     private   _readCondition  = new Condition();
+    private   _closed: unknown | undefined;
 
     constructor(private _queue: NonBlockingQueue<T, W>, protected _capacity = Number.MAX_SAFE_INTEGER) {
         if (!Number.isSafeInteger(this._capacity) || this._capacity < 1) {
@@ -21,36 +23,46 @@ export abstract class BlockingQueue<T, W> implements NonBlockingQueue<T, W>{
         }
     }
 
-    protected abstract _waitForWrite(data: W, timeout?: number): Promise<boolean>;
-    protected abstract _notifyWriter(all: boolean): void;
+    protected abstract _waitForWrite(data: W, options: WaitOptions): Promise<boolean>;
+    protected abstract _notifyWriter(): void;
+    protected abstract _closeWriters(reason: unknown): void;
 
     get length(): number {
         return this._queue.length;
     }
 
-    close(): void {
-        this._capacity = -1;
-        this._readCondition.notifyAll();
-        this._notifyWriter(true);
+    get closed(): boolean {
+        return this._closed !== undefined;
+    }
+
+    throwIfClosed(): void {
+        if (this.closed) {
+            throw this._closed;
+        }
+    }
+
+    /** Stops all writes. Remaining items can still be read; readers get `reason` once the queue is empty. */
+    close(reason: unknown = new DOMException(`${this.constructor.name} is closed`, 'InvalidStateError')): void {
+        if (this.closed) {
+            return;
+        }
+
+        this._closed = reason;
+        this._readCondition.close(reason);
+        this._closeWriters(reason);
     }
 
     isEmpty(): boolean {
-        if (this._capacity < 0) {
-            throw new DOMException('Queue is closed', 'InvalidStateError');
-        } else {
-            return this.length === 0;
-        }
+        return this.length === 0;
     }
 
     isFull(): boolean {
-        if (this._capacity < 0) {
-            throw new DOMException('Queue is closed', 'InvalidStateError');
-        } else {
-            return this.length >= this._capacity;
-        }
+        return this.length >= this._capacity;
     }
 
     push(data: W): number {
+        this.throwIfClosed();
+
         if (this.isFull()) {
             throw new RangeError(`Maximum queue capacity (${this._capacity}) reached`);
         } else if (data === undefined) {
@@ -63,39 +75,62 @@ export abstract class BlockingQueue<T, W> implements NonBlockingQueue<T, W>{
         return result;
     }
 
-    pushOrWait(data: W): Promise<number>;
-    pushOrWait(data: W, timeout?: number): Promise<number | undefined>;
-    async pushOrWait(data: W, timeout?: number): Promise<number | undefined> {
-        const expires = timeout !== undefined ? Date.now() + timeout : undefined;
+    pushOrWait(data: W, options?: UntimedWaitOptions): Promise<number>;
+    pushOrWait(data: W, timeout: number | WaitOptions | undefined): Promise<number | undefined>;
+    async pushOrWait(data: W, timeout?: number | WaitOptions): Promise<number | undefined> {
+        this.throwIfClosed();
+
+        const { signal, expires } = deadline(timeout);
 
         // Wait until there is space for more, or timeout
-        while (this.isFull() && await this._waitForWrite(data, expires && expires - Date.now()));
+        while (this.isFull()) {
+            if (!await this._waitForWrite(data, { timeout: remaining(expires), signal })) {
+                return undefined;
+            }
+        }
 
-        return this.isFull() ? undefined /* Timeout */ : this.push(data);
+        return this.push(data);
     }
 
     shift(): T | undefined {
-        this.isEmpty(); // Throw if closed (but always call this._queue.shift for fairness)
-
+        // Always call this._queue.shift for fairness
         const result = this._queue.shift();
 
         if (result !== undefined) {
-            this._notifyWriter(false);
+            this._notifyWriter();
+        } else {
+            this.throwIfClosed();
         }
 
         return result;
     }
 
-    shiftOrWait(): Promise<T>;
-    shiftOrWait(timeout?: number): Promise<T | undefined>;
-    async shiftOrWait(timeout?: number): Promise<T | undefined> {
-        const expires = timeout !== undefined ? Date.now() + timeout : undefined;
+    shiftOrWait(options?: UntimedWaitOptions): Promise<T>;
+    shiftOrWait(timeout: number | WaitOptions | undefined): Promise<T | undefined>;
+    async shiftOrWait(timeout?: number | WaitOptions): Promise<T | undefined> {
+        const { signal, expires } = deadline(timeout);
 
         // Wait until there is something to read, or timeout
-        while (this.isEmpty() && await this._readCondition.wait(expires && expires - Date.now()));
+        while (this.isEmpty()) {
+            if (!await this._readCondition.wait({ timeout: remaining(expires), signal })) {
+                return undefined;
+            }
+        }
 
-        return this.isEmpty() ? undefined /* Timeout */ : this.shift();
+        return this.shift();
     }
+}
+
+function deadline(timeout: number | WaitOptions | undefined) {
+    const { timeout: ms, signal } = waitOptions(timeout);
+
+    signal?.throwIfAborted();
+
+    return { signal, expires: ms !== undefined ? Date.now() + ms : undefined };
+}
+
+function remaining(expires: number | undefined) {
+    return expires !== undefined ? expires - Date.now() : undefined;
 }
 
 export class Deque<T> extends Denque<T> implements FilterableQueue<T, T> {

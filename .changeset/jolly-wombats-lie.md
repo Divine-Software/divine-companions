@@ -2,4 +2,4 @@
 "@divine/synchronization": minor
 ---
 
-Queues may now be closed, rejecting all waiters with DOMException.InvalidStateError.
+Queues may now be closed. Writers are rejected at once, while readers may drain the remaining items.

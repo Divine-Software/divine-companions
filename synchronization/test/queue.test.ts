@@ -51,16 +51,60 @@ function testBlockingQueue<W>(newQueue: (capacity: number) => BlockingQueue<stri
         }
     });
 
-    it('rejects pushes and waits on a closed queue', async () => {
-        const q = newQueue(1);
+    it('rejects writes on a closed queue but lets readers drain it', async () => {
+        const q = newQueue(3);
+        q.push(newValue('one'));
+        q.push(newValue('two'));
         q.close();
+        q.close(new Error('ignored'));
 
-        const closed = expect.objectContaining({ name: 'InvalidStateError' });
-        expect(() => q.isEmpty()).toThrow(closed);
-        expect(() => q.isFull()).toThrow(closed);
-        expect(() => q.push(newValue('one'))).toThrow(closed);
-        await expect(q.shiftOrWait()).rejects.toMatchObject({ name: 'InvalidStateError' });
-        await expect(q.pushOrWait(newValue('one'))).rejects.toMatchObject({ name: 'InvalidStateError' });
+        const closed = expect.objectContaining({ name: 'InvalidStateError', message: `${q.constructor.name} is closed` });
+        expect(q.closed).toBe(true);
+        expect(q.isFull()).toBe(false);
+        expect(() => q.push(newValue('three'))).toThrow(closed);
+        await expect(q.pushOrWait(newValue('three'))).rejects.toMatchObject({ name: 'InvalidStateError' });
+
+        expect(q.isEmpty()).toBe(false);
+        expect(q.shift()).toBe('one');
+        expect(await q.shiftOrWait()).toBe('two');
+        expect(q.isEmpty()).toBe(true);
+        expect(() => q.shift()).toThrow(closed);
+        await expect(q.shiftOrWait(1000)).rejects.toMatchObject({ name: 'InvalidStateError' });
+    });
+
+    it('closes with a custom reason', async () => {
+        const q = newQueue(1);
+        const reason = new Error('shutdown');
+        const reader = q.shiftOrWait();
+
+        q.close(reason);
+        await expect(reader).rejects.toBe(reason);
+        expect(() => q.throwIfClosed()).toThrow(reason);
+        expect(() => q.push(newValue('one'))).toThrow(reason);
+        expect(() => q.shift()).toThrow(reason);
+    });
+
+    it('cancels reads and writes with an AbortSignal', async () => {
+        const q = newQueue(1);
+        const reason = new Error('aborted');
+
+        await expect(q.shiftOrWait({ signal: AbortSignal.abort(reason) })).rejects.toBe(reason);
+        q.push(newValue('one'));
+        await expect(q.shiftOrWait({ signal: AbortSignal.abort(reason) })).rejects.toBe(reason);
+        await expect(q.pushOrWait(newValue('two'), { signal: AbortSignal.abort(reason) })).rejects.toBe(reason);
+
+        const ac = new AbortController();
+        const writer = q.pushOrWait(newValue('two'), { signal: ac.signal });
+        ac.abort(reason);
+        await expect(writer).rejects.toBe(reason);
+        expect(q.shift()).toBe('one');
+
+        const ac2 = new AbortController();
+        const reader = q.shiftOrWait({ signal: ac2.signal, timeout: 1000 });
+        ac2.abort(reason);
+        await expect(reader).rejects.toBe(reason);
+        q.push(newValue('three'));
+        expect(await q.shiftOrWait({ timeout: 0 })).toBe('three');
     });
 
     it('wakes and rejects all waiting readers and writers when closed', async () => {
