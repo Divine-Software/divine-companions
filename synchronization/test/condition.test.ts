@@ -11,6 +11,19 @@ describe('Signal', () => {
         expect(() => signal.notify(undefined as any)).toThrow(`Signal cannot send 'undefined'`);
     });
 
+    it('accepts an initial value without waking waiters', async () => {
+        const signal = new Signal<number>(0);
+
+        expect(signal.value).toBe(0);
+        expect(await signal.wait(0)).toBe(undefined);
+
+        const waiter = signal.wait();
+        signal.notify(1);
+
+        expect(await waiter).toBe(1);
+        expect(signal.value).toBe(1);
+    });
+
     it('stores the last value', () => {
         const signal1 = new Signal<string>();
 
@@ -63,6 +76,19 @@ describe('FairSignal', () => {
 
         signal.notify('one');
         expect(await waiter).toBe('one');
+    });
+
+    it('accepts an initial value without waking waiters', async () => {
+        const signal = new FairSignal<boolean>(false);
+
+        expect(signal.value).toBe(false);
+        expect(await signal.wait('flow', 0)).toBe(undefined);
+
+        const waiter = signal.wait('flow');
+        signal.notify(true);
+
+        expect(await waiter).toBe(true);
+        expect(signal.value).toBe(true);
     });
 
     it('stores the last value', () => {

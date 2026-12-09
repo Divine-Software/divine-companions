@@ -7,10 +7,9 @@ interface Waiter<T> {
 }
 
 abstract class SignalBase<T, W> {
-    private _value: T | undefined;
     private _aborted = 0;
 
-    constructor(private _waiters: FilterableQueue<Waiter<T>, W>) {}
+    constructor(private _value: T | undefined, private _waiters: FilterableQueue<Waiter<T>, W>) {}
 
     get value(): T | undefined {
         return this._value;
@@ -84,8 +83,8 @@ abstract class SignalBase<T, W> {
 }
 
 export class Signal<T> extends SignalBase<T, Waiter<T>> {
-    constructor() {
-        super(new Deque<Waiter<T>>());
+    constructor(initial?: T) {
+        super(initial, new Deque<Waiter<T>>());
     }
 
     wait(): Promise<T>;
@@ -96,8 +95,8 @@ export class Signal<T> extends SignalBase<T, Waiter<T>> {
 }
 
 export class FairSignal<T> extends SignalBase<T, DRRData<Waiter<T>>> {
-    constructor() {
-        super(new DRRQueue<Waiter<T>>());
+    constructor(initial?: T) {
+        super(initial, new DRRQueue<Waiter<T>>());
     }
 
     wait(id: string): Promise<T>;
