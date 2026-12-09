@@ -17,6 +17,19 @@ Most synchronization primitives in this library has a "fair" counterpart, that r
 token. The waiters are then woken up not in FIFO order but in such a way that each ID is processed before a waiter with
 a duplicate ID.
 
+## Timeouts, cancellation and closing
+
+The blocking `wait()`/`lock()` methods of `Condition`, `Signal`, `Semaphore` and `Mutex`accept either a timeout in
+milliseconds or an options object with `timeout` and/or `signal` (an `AbortSignal`):
+
+* When the timeout expires, the call resolves to `false` (or `undefined` for signals).
+* When the signal is aborted, the call rejects with the signal's `reason`. An already aborted signal rejects at once.
+
+These primitives can also be closed with `close(reason?)`, which rejects all current and future waiters with `reason`
+(a `DOMException` named `InvalidStateError` by default). Releasing a closed primitive (`signal()`, `unlock()`,
+`notify()`) is allowed, so cleanup code in `finally` blocks keeps working during shutdown. `protect()` accepts a signal,
+but never a timeout.
+
 ## Provided primitives
 
 This section lists the synchronization primitives provided by this library.

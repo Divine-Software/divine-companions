@@ -1,6 +1,6 @@
 import { expect } from 'expect';
 import { describe, it } from 'node:test';
-import { FairSemaphore, FairMutex, Mutex, Semaphore } from '../src';
+import { FairMutex, FairSemaphore, Mutex, Semaphore } from '../src';
 new FairSemaphore(1); new Semaphore(1);
 
 function randomDelay(maxTimeout: number): Promise<void> {
@@ -157,5 +157,81 @@ describe('Semaphore', () => {
         sema.signal(); // Wake w2b
         await w2a;
         await w2b;
+    });
+});
+for (const [name, create, wait, protect] of [
+    ['Semaphore', (n: number) => new Semaphore(n),
+     (s: any, opts?: any) => (s as Semaphore).wait(opts),
+     (s: any, cb: () => unknown, opts?: any) => (s as Semaphore).protect(cb, opts)],
+    ['FairSemaphore', (n: number) => new FairSemaphore(n),
+     (s: any, opts?: any) => (s as FairSemaphore).wait('id', opts),
+     (s: any, cb: () => unknown, opts?: any) => (s as FairSemaphore).protect('id', cb, opts)],
+] as const) {
+    describe(`${name} cancellation`, () => {
+        it('does not take a free permit with an already aborted signal', async () => {
+            const sema = create(1);
+
+            await expect(wait(sema, { signal: AbortSignal.abort() })).rejects.toMatchObject({ name: 'AbortError' });
+            expect(sema.take()).toBe(true);
+        });
+
+        it('restores its count when an abort rejects a waiter', async () => {
+            const sema = create(0);
+            const ac   = new AbortController();
+            const waiter = wait(sema, { signal: ac.signal });
+
+            ac.abort();
+            await expect(waiter).rejects.toMatchObject({ name: 'AbortError' });
+            sema.signal();
+            expect(sema.take()).toBe(true);
+            expect(sema.take()).toBe(false);
+        });
+
+        it('does not run protected code when aborted, and ignores timeouts', async () => {
+            const sema = create(0);
+            const ac   = new AbortController();
+            let ran    = false;
+            const prot = protect(sema, () => { ran = true; }, { signal: ac.signal, timeout: 0 });
+
+            await new Promise((resolve) => setTimeout(resolve, 10));
+            expect(ran).toBe(false);
+            ac.abort();
+            await expect(prot).rejects.toMatchObject({ name: 'AbortError' });
+            expect(ran).toBe(false);
+        });
+
+        it('rejects waiters and new acquisitions when closed, but allows releases', async () => {
+            const sema   = create(1);
+            await wait(sema);
+            const waiter = wait(sema);
+
+            sema.close();
+            await expect(waiter).rejects.toThrow(`${name} is closed`);
+            await expect(wait(sema)).rejects.toMatchObject({ name: 'InvalidStateError' });
+            expect(() => sema.take()).toThrow(`${name} is closed`);
+            expect(() => sema.signal()).not.toThrow();
+            expect(sema.closed).toBe(true);
+        });
+    });
+}
+
+describe('Mutex cancellation', () => {
+    it('can unlock after closing and rejects new locks', async () => {
+        for (const [mutex, lock] of [
+            [new Mutex(), (m: any, opts?: any) => (m as Mutex).lock(opts)],
+            [new FairMutex(), (m: any, opts?: any) => (m as FairMutex).lock('id', opts)],
+        ] as const) {
+            const ac = new AbortController();
+            await lock(mutex);
+            const aborted = lock(mutex, { signal: ac.signal });
+
+            ac.abort();
+            await expect(aborted).rejects.toMatchObject({ name: 'AbortError' });
+            mutex.close();
+            expect(() => mutex.unlock()).not.toThrow();
+            expect(() => mutex.unlock()).toThrow(RangeError);
+            expect(() => mutex.tryLock()).toThrow(`${mutex.constructor.name} is closed`);
+            await expect(lock(mutex)).rejects.toMatchObject({ name: 'InvalidStateError' });
+        }
     });
 });

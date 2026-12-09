@@ -1,4 +1,5 @@
-import { Condition, FairCondition } from './condition';
+import { Condition, FairCondition, type UntimedWaitOptions, type WaitOptions } from './condition';
+import { waitOptions } from './private/options';
 
 export class Semaphore {
     private _cond = new Condition();
@@ -9,8 +10,20 @@ export class Semaphore {
         }
     }
 
-    async protect<T>(func: () => Promise<T> | T): Promise<T> {
-        await this.wait();
+    get closed(): boolean {
+        return this._cond.closed;
+    }
+
+    throwIfClosed(): void {
+        this._cond.throwIfClosed();
+    }
+
+    close(reason: unknown = new DOMException('Semaphore is closed', 'InvalidStateError')): void {
+        this._cond.close(reason);
+    }
+
+    async protect<T>(func: () => Promise<T> | T, options?: UntimedWaitOptions): Promise<T> {
+        await this.wait({ signal: options?.signal });
 
         try {
             return await func();
@@ -20,6 +33,8 @@ export class Semaphore {
     }
 
     take(): boolean {
+        this.throwIfClosed();
+
         if (this._value > 0) {
             --this._value;
             return true;
@@ -29,9 +44,12 @@ export class Semaphore {
         }
     }
 
-    wait(): Promise<true>;
-    wait(timeout?: number): Promise<boolean>;
-    async wait(timeout?: number): Promise<boolean> {
+    wait(options?: UntimedWaitOptions): Promise<true>;
+    wait(timeout: number | WaitOptions | undefined): Promise<boolean>;
+    async wait(timeout?: number | WaitOptions): Promise<boolean> {
+        this.throwIfClosed();
+        waitOptions(timeout).signal?.throwIfAborted();
+
         if (--this._value < 0) {
             try {
                 if (!await this._cond.wait(timeout)) {
@@ -57,17 +75,29 @@ export class Semaphore {
 export class Mutex {
     private _semaphore = new Semaphore(1);
 
-    protect<T>(func: () => Promise<T> | T): Promise<T> {
-        return this._semaphore.protect(func);
+    get closed(): boolean {
+        return this._semaphore.closed;
+    }
+
+    throwIfClosed(): void {
+        this._semaphore.throwIfClosed();
+    }
+
+    close(reason: unknown = new DOMException('Mutex is closed', 'InvalidStateError')): void {
+        this._semaphore.close(reason);
+    }
+
+    protect<T>(func: () => Promise<T> | T, options?: UntimedWaitOptions): Promise<T> {
+        return this._semaphore.protect(func, options);
     }
 
     tryLock(): boolean {
         return this._semaphore.take();
     }
 
-    lock(): Promise<true>;
-    lock(timeout?: number): Promise<boolean>;
-    lock(timeout?: number): Promise<boolean> {
+    lock(options?: UntimedWaitOptions): Promise<true>;
+    lock(timeout: number | WaitOptions | undefined): Promise<boolean>;
+    lock(timeout?: number | WaitOptions): Promise<boolean> {
         return this._semaphore.wait(timeout);
     }
 
@@ -89,8 +119,20 @@ export class FairSemaphore {
         }
     }
 
-    async protect<T>(id: string, func: () => Promise<T> | T): Promise<T> {
-        await this.wait(id);
+    get closed(): boolean {
+        return this._cond.closed;
+    }
+
+    throwIfClosed(): void {
+        this._cond.throwIfClosed();
+    }
+
+    close(reason: unknown = new DOMException('FairSemaphore is closed', 'InvalidStateError')): void {
+        this._cond.close(reason);
+    }
+
+    async protect<T>(id: string, func: () => Promise<T> | T, options?: UntimedWaitOptions): Promise<T> {
+        await this.wait(id, { signal: options?.signal });
 
         try {
             return await func();
@@ -100,6 +142,8 @@ export class FairSemaphore {
     }
 
     take(): boolean {
+        this.throwIfClosed();
+
         if (this._value > 0) {
             --this._value;
             return true;
@@ -109,9 +153,12 @@ export class FairSemaphore {
         }
     }
 
-    wait(id: string): Promise<true>;
-    wait(id: string, timeout?: number): Promise<boolean>;
-    async wait(id: string, timeout?: number): Promise<boolean> {
+    wait(id: string, options?: UntimedWaitOptions): Promise<true>;
+    wait(id: string, timeout: number | WaitOptions | undefined): Promise<boolean>;
+    async wait(id: string, timeout?: number | WaitOptions): Promise<boolean> {
+        this.throwIfClosed();
+        waitOptions(timeout).signal?.throwIfAborted();
+
         if (--this._value < 0) {
             try {
                 if (!await this._cond.wait(id, timeout)) {
@@ -137,17 +184,29 @@ export class FairSemaphore {
 export class FairMutex {
     private _semaphore = new FairSemaphore(1);
 
-    protect<T>(id: string, func: () => Promise<T> | T): Promise<T> {
-        return this._semaphore.protect(id, func);
+    get closed(): boolean {
+        return this._semaphore.closed;
+    }
+
+    throwIfClosed(): void {
+        this._semaphore.throwIfClosed();
+    }
+
+    close(reason: unknown = new DOMException('FairMutex is closed', 'InvalidStateError')): void {
+        this._semaphore.close(reason);
+    }
+
+    protect<T>(id: string, func: () => Promise<T> | T, options?: UntimedWaitOptions): Promise<T> {
+        return this._semaphore.protect(id, func, options);
     }
 
     tryLock(): boolean {
         return this._semaphore.take();
     }
 
-    lock(id: string): Promise<true>;
-    lock(id: string, timeout?: number): Promise<boolean>;
-    lock(id: string, timeout?: number): Promise<boolean> {
+    lock(id: string, options?: UntimedWaitOptions): Promise<true>;
+    lock(id: string, timeout: number | WaitOptions | undefined): Promise<boolean>;
+    lock(id: string, timeout?: number | WaitOptions): Promise<boolean> {
         return this._semaphore.wait(id, timeout);
     }
 

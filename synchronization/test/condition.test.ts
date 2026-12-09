@@ -1,6 +1,7 @@
 import { expect } from 'expect';
+import { getEventListeners } from 'node:events';
 import { describe, it } from 'node:test';
-import { FairSignal, Signal, FairCondition, Condition } from '../src';
+import { Condition, FairCondition, FairSignal, Signal } from '../src';
 import { Deque } from '../src/private/queue';
 
 describe('Signal', () => {
@@ -146,7 +147,85 @@ describe('FairSignal', () => {
     });
 });
 
+for (const [name, create, wait] of [
+    ['Signal', () => new Signal<string>(), (s: any, opts?: any) => (s as Signal<string>).wait(opts)],
+    ['FairSignal', () => new FairSignal<string>(), (s: any, opts?: any) => (s as FairSignal<string>).wait('id', opts)],
+] as const) {
+    describe(`${name} cancellation`, () => {
+        it('rejects at once when the signal is already aborted', async () => {
+            const signal = create();
+            const reason = new Error('aborted');
+
+            await expect(wait(signal, { signal: AbortSignal.abort(reason) })).rejects.toBe(reason);
+            expect(signal.notify('none')).toBe(false);
+        });
+
+        it('rejects an aborted waiter and wakes the next one instead', async () => {
+            const signal = create();
+            const ac     = new AbortController();
+            const first  = wait(signal, { signal: ac.signal });
+            const second = wait(signal);
+
+            ac.abort();
+            await expect(first).rejects.toMatchObject({ name: 'AbortError' });
+            expect(signal.notify('one')).toBe(true);
+            expect(await second).toBe('one');
+            expect(signal.notify('none')).toBe(false);
+        });
+
+        it('removes its abort listener when woken or timed out', async () => {
+            const signal = create();
+            const ac     = new AbortController();
+            const woken  = wait(signal, { signal: ac.signal });
+
+            expect(getEventListeners(ac.signal, 'abort')).toHaveLength(1);
+            signal.notify('one');
+            expect(await woken).toBe('one');
+            expect(await wait(signal, { signal: ac.signal, timeout: 0 })).toBe(undefined);
+            expect(getEventListeners(ac.signal, 'abort')).toHaveLength(0);
+        });
+
+        it('rejects current and future waiters when closed', async () => {
+            const signal = create();
+            const waiter = wait(signal);
+
+            signal.close();
+            signal.close(new Error('ignored'));
+            expect(signal.closed).toBe(true);
+            await expect(waiter).rejects.toMatchObject({ name: 'InvalidStateError', message: `${name} is closed` });
+            await expect(wait(signal)).rejects.toMatchObject({ name: 'InvalidStateError' });
+            expect(() => signal.throwIfClosed()).toThrow(`${name} is closed`);
+            expect(signal.notify('none')).toBe(false);
+            expect(signal.value).toBe(undefined);
+        });
+
+        it('closes with a custom reason', async () => {
+            const signal = create();
+            const reason = new Error('shutdown');
+            const waiter = wait(signal, 100);
+
+            signal.close(reason);
+            await expect(waiter).rejects.toBe(reason);
+            await expect(wait(signal)).rejects.toBe(reason);
+        });
+    });
+}
+
 describe('Condition', () => {
+    it('supports abort signals and closing', async () => {
+        const cond = new Condition();
+        const ac   = new AbortController();
+        const aborted = cond.wait({ signal: ac.signal });
+        const closed  = cond.wait();
+
+        expect(await cond.wait({ timeout: 0 })).toBe(false);
+        ac.abort();
+        await expect(aborted).rejects.toMatchObject({ name: 'AbortError' });
+        cond.close();
+        await expect(closed).rejects.toThrow('Condition is closed');
+        expect(cond.notifyAll()).toBe(false);
+    });
+
     it('wakes all waiters', async () => {
         const cond = new Condition();
 
@@ -176,6 +255,20 @@ describe('Condition', () => {
 });
 
 describe('FairCondition', () => {
+    it('supports abort signals and closing', async () => {
+        const cond = new FairCondition();
+        const ac   = new AbortController();
+        const aborted = cond.wait('1', { signal: ac.signal });
+        const closed  = cond.wait('2');
+
+        expect(await cond.wait('3', { timeout: 0 })).toBe(false);
+        ac.abort();
+        await expect(aborted).rejects.toMatchObject({ name: 'AbortError' });
+        cond.close();
+        await expect(closed).rejects.toThrow('FairCondition is closed');
+        expect(cond.notifyAll()).toBe(false);
+    });
+
     it('wakes all waiters fairly', async () => {
         const cond = new FairCondition();
         let counter = 0;
