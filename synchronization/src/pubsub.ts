@@ -95,11 +95,9 @@ abstract class PubSubBase<T, W> {
 
     subscribe(filter?: ((data: T) => boolean) | UntimedWaitOptions): AsyncGenerator<T, void>;
     subscribe(filter: ((data: T) => boolean) | undefined, options: UntimedWaitOptions): AsyncGenerator<T, void>;
-    subscribe(options: number | WaitOptions): AsyncGenerator<T | undefined, void>;
+    subscribe(options: number | WaitOptions | undefined): AsyncGenerator<T | undefined, void>;
     subscribe(filter: ((data: T) => boolean) | undefined, timeout: number | WaitOptions | undefined): AsyncGenerator<T | undefined, void>;
     subscribe(filter?: ((data: T) => boolean) | number | WaitOptions, timeout?: number | WaitOptions): AsyncGenerator<T | undefined, void> {
-        this.throwIfClosed();
-
         if (typeof filter === 'number' || (typeof filter === 'object' && filter !== null)) {
             timeout = filter;
             filter  = undefined;
@@ -120,20 +118,31 @@ abstract class PubSubBase<T, W> {
     }
 
     private async* _subscribe(queue: SubscriberQueue<T, W>, options: number | WaitOptions | undefined) {
+        const closed  = this.closed;
+        const signal  = waitOptions(options).signal;
+        const onAbort = () => { signalled = !this.closed; };
+        let signalled = signal?.aborted ?? false;
+
         try {
+            signal?.addEventListener('abort', onAbort, { once: true });
+
             yield undefined; // Start
+
+            if (closed) {
+                this.throwIfClosed();
+            }
 
             while (true) {
                 yield await queue.shiftOrWait(options);
             }
         } catch (err) {
-            // A topic close ends the subscription normally, unless the subscriber was aborted with the same reason
-            if (err !== this._closed || waitOptions(options).signal?.reason === err) {
+            if (closed || signalled || !this.closed || !Object.is(err, this._closed)) {
                 throw err;
             }
         } finally {
             this._topic.delete(queue);
             queue.close();
+            signal?.removeEventListener('abort', onAbort);
         }
     }
 

@@ -23,7 +23,9 @@ The blocking `wait()`/`lock()` methods of `Condition`, `Signal`, `Semaphore` and
 `shiftOrWait()` of `Queue`, `publishOrWait()` and `subscribe()` of `PubSub` (and their fair variants) accept either a
 timeout in milliseconds or an options object with `timeout` and/or `signal` (an `AbortSignal`):
 
-* When the timeout expires, the call resolves to `false` (or `undefined` for signals).
+* When the timeout expires, `Condition`, `Semaphore` and `Mutex` waits resolve to `false`; `Signal` waits and queue
+  reads/writes resolve to `undefined`. A timed `PubSub.subscribe()` yields `undefined`, while `publishOrWait()`
+  resolves to the number of subscribers that accepted the message.
 * When the signal is aborted, the call rejects with the signal's `reason`. An already aborted signal rejects at once.
 
 These primitives can also be closed with `close(reason?)`, which rejects all current and future waiters with `reason`
@@ -35,9 +37,10 @@ Closing a queue stops all writes and rejects blocked writers, but the remaining 
 the close reason only once the queue is empty.
 
 Closing a PubSub stops publishing and rejects blocked publishers with the close reason. Existing subscribers drain
-their queued messages, then their async iterators complete normally. Aborting a subscription rejects the pending
-`next()` call and unsubscribes it (if `publishOrWait()` rejects, subscribers that already accepted the message may
-still receive it).
+their queued messages, then their async iterators complete normally. Subscribing to an already closed PubSub rejects
+the first `next()` call with the close reason rather than throwing synchronously. Aborting a subscription rejects the
+pending `next()` call and unsubscribes it (if `publishOrWait()` rejects, subscribers that already accepted the message
+may still receive it).
 
 ## Provided primitives
 

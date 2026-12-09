@@ -200,7 +200,22 @@ function testPubSubCloseAndCancellation<W>(
 
         expect(() => ps.publish(newValue('message'))).toThrow(reason);
         await expect(ps.publishOrWait(newValue('message'))).rejects.toBe(reason);
-        expect(() => ps.subscribe()).toThrow(reason);
+        const sub = ps.subscribe();
+        await new Promise<void>((resolve) => setImmediate(resolve));
+        await expect(sub.next()).rejects.toBe(reason);
+        expect(ps.subscribers).toBe(0);
+    });
+
+    it('rejects for-await iteration when subscribing to an already closed topic', async () => {
+        const ps = newPubSub(1);
+        ps.close(NaN);
+
+        await expect((async () => {
+            for await (const _value of ps.subscribe()) {
+                throw new Error('A closed topic must not yield messages');
+            }
+        })()).rejects.toBe(NaN);
+        expect(ps.subscribers).toBe(0);
     });
 
     for (const method of ['publish', 'publishOrWait'] as const) {
@@ -270,6 +285,31 @@ function testPubSubCloseAndCancellation<W>(
         expect(ps.subscribers).toBe(0);
     });
 
+    it('ends normally when the topic closes before the signal aborts with the same reason', async () => {
+        const ps = newPubSub(1);
+        const ac = new AbortController();
+        const reason = new Error('shutdown');
+        const sub = ps.subscribe({ signal: ac.signal });
+        const pending = sub.next();
+
+        ps.close(reason);
+        ac.abort(reason);
+
+        await expect(pending).resolves.toEqual({ value: undefined, done: true });
+        expect(ps.subscribers).toBe(0);
+    });
+
+    it('ends normally when closed with NaN', async () => {
+        const ps = newPubSub(1);
+        const sub = ps.subscribe();
+        const pending = sub.next();
+
+        ps.close(NaN);
+
+        await expect(pending).resolves.toEqual({ value: undefined, done: true });
+        expect(ps.subscribers).toBe(0);
+    });
+
     it('does not confuse an abort reason with the topic close marker', async () => {
         const ps = newPubSub(1);
         const ac = new AbortController();
@@ -296,6 +336,14 @@ describe('PubSub', () => {
         expect(ps.subscribers).toBe(1);
         await sub.return();
         expect(ps.subscribers).toBe(0);
+    });
+
+    it('accepts a timeout variable typed number or undefined', async () => {
+        const ps = new PubSub<string>();
+        const timeout: number | undefined = undefined;
+        const sub = ps.subscribe(timeout);
+
+        await sub.return();
     });
 
     it('rejects undefined', async () => {
