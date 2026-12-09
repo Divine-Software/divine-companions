@@ -1,6 +1,5 @@
 import os from 'os';
 import path from 'path';
-import StackTrace from 'stack-trace';
 import { Writable } from 'stream';
 import Syslog from 'syslog-client';
 import { InspectOptions } from 'util';
@@ -73,8 +72,7 @@ class LogBuffer extends Writable {
     getAndClear(): string {
         try {
             return this._buffer;
-        }
-        finally {
+        } finally {
             this._buffer = '';
         }
     }
@@ -104,6 +102,23 @@ function defaultColorForStream(stream: NodeJS.WritableStream & ColorStream): boo
 
 function defaultColorOption(options: SysConsoleOptions): boolean {
     return options.stdout ? defaultColorForStream(process.stdout) : options.stderr ? defaultColorForStream(process.stderr) : false;
+}
+
+/** Returns the V8 call site `depth` frames above the caller of this function. */
+function callSite(depth: number): NodeJS.CallSite | undefined {
+    const { prepareStackTrace, stackTraceLimit } = Error;
+    const holder: { stack?: NodeJS.CallSite[] } = {};
+
+    try {
+        Error.prepareStackTrace = (_error, callSites) => callSites;
+        Error.stackTraceLimit = depth + 1;
+        Error.captureStackTrace(holder, callSite);
+
+        return holder.stack?.[depth];
+    } finally {
+        Error.prepareStackTrace = prepareStackTrace;
+        Error.stackTraceLimit = stackTraceLimit;
+    }
 }
 
 function stripANSI(message: string): string {
@@ -237,13 +252,11 @@ export class SysConsole extends console.Console implements Console, SysConsoleFu
 
         try {
             global.console = sc;
-        }
-        catch (_ignored) {
+        } catch (_ignored) {
             for (const prop of Object.keys(sc).concat(Object.getOwnPropertyNames(SysConsole.prototype))) {
                 if (typeof sc[prop] === 'function' && prop.charAt(0) !== '_' && prop !== 'constructor') {
                     (global.console as any)[prop] = sc[prop].bind(sc);
-                }
-                else if (sc[prop] !== 'function' && prop.charAt(0) !== '_') {
+                } else if (sc[prop] !== 'function' && prop.charAt(0) !== '_') {
                     (global.console as any)[prop] = sc[prop];
                 }
             }
@@ -288,8 +301,7 @@ export class SysConsole extends console.Console implements Console, SysConsoleFu
         try {
             ++this._counter;
             return fn.apply(this, args);
-        }
-        finally {
+        } finally {
             --this._counter;
 
             if (this._counter === 0) {
@@ -301,6 +313,7 @@ export class SysConsole extends console.Console implements Console, SysConsoleFu
     private _logMessage(name: string, message: string) {
         const level = isValidSeverity(name) ? name
                     : name === 'log'        ? 'info'
+                    : name === 'assert'     ? 'error'
                     :                         'debug';
 
         if (!message || Severity[level] > Severity[this.options.highestLevel]) {
@@ -328,13 +341,12 @@ export class SysConsole extends console.Console implements Console, SysConsoleFu
 
         if (this.options.syslogHashTags) {
             syslogHeader += `#${level}`;
-        }
-        else if (this.options.syslogTags) {
+        } else if (this.options.syslogTags) {
             syslogHeader += `[${level.toUpperCase()}] `;
         }
 
         if (this.options.showFile || this.options.showLine || this.options.showFunc || this.options.syslogMsgId === true) {
-            const frame = StackTrace.get()[3];
+            const frame = callSite(3);
             const file  = path.relative(this._rootDir, frame?.getFileName() ?? 'N/A');
             const parts = [];
 
@@ -367,8 +379,7 @@ export class SysConsole extends console.Console implements Console, SysConsoleFu
 
         if (this.options.stdout) {
             process.stdout.write(consoleHeader + message);
-        }
-        else if (this.options.stderr) {
+        } else if (this.options.stderr) {
             process.stderr.write(consoleHeader + message);
         }
 

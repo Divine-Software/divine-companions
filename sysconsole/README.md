@@ -16,3 +16,13 @@ declare var console : SysConsole;
 
 SysConsole.replaceConsole({ loghost: 'localhost', facility: 'local0', title: 'MySweetApp', showFile: false, syslogTags: true, highestLevel: 'info' });
 ```
+
+Set `showFunc: true` to include the calling function or method name in the log header.
+Names come from V8's call-site information; module-level code and anonymous functions
+without an inferred name have no function name to display.
+
+Failed `console.assert()` calls log at error severity; successful assertions produce no output.
+
+## Tests
+
+Run `make -C sysconsole test` from the repository root to build and run the automated tests.

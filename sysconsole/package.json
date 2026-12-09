@@ -26,13 +26,11 @@
     "node": ">=10"
   },
   "dependencies": {
-    "stack-trace": "^0.0.10",
     "syslog-client": "1.1.1",
     "tslib": "^2.6.2"
   },
   "devDependencies": {
     "@types/node": "^20.8.2",
-    "@types/stack-trace": "^0.0.33",
     "@types/syslog-client": "^1.1.5"
   }
 }
