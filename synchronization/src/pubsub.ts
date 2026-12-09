@@ -1,20 +1,20 @@
 import { type DRRData } from './drr-queue';
+import { type UntimedWaitOptions, type WaitOptions } from './condition';
 import { type BlockingQueue } from './private/queue';
+import { waitOptions } from './private/options';
 import { FairQueue, Queue } from './queue';
 
 class SubscriberQueue<T, W> {
+    private static _unsubscribeReason = new DOMException('Subscription ended', 'InvalidStateError');
+
     constructor(private _queue: BlockingQueue<T, W>, public readonly matches: (data: W) => boolean) {
     }
 
     push(data: W): number | null {
-        return this._queue.isFull() ? null : this._queue.push(data);
-    }
-
-    async pushOrWait(data: W, timeout?: number): Promise<number | null | undefined> {
         try {
-            return await this._queue.pushOrWait(data, timeout);
+            return this._queue.isFull() ? null : this._queue.push(data);
         } catch (err) {
-            if (err instanceof DOMException && err.name === 'InvalidStateError') {
+            if (err === SubscriberQueue._unsubscribeReason) {
                 return null;
             } else {
                 throw err;
@@ -22,17 +22,30 @@ class SubscriberQueue<T, W> {
         }
     }
 
-    async shiftOrWait(timeout?: number) {
-        return this._queue.shiftOrWait(timeout);
+    async pushOrWait(data: W, options?: number | WaitOptions): Promise<number | null | undefined> {
+        try {
+            return await this._queue.pushOrWait(data, options);
+        } catch (err) {
+            if (err === SubscriberQueue._unsubscribeReason) {
+                return null;
+            } else {
+                throw err;
+            }
+        }
     }
 
-    close(): void {
-        this._queue.close();
+    shiftOrWait(options?: number | WaitOptions) {
+        return this._queue.shiftOrWait(options);
+    }
+
+    close(reason: unknown = SubscriberQueue._unsubscribeReason): void {
+        this._queue.close(reason);
     }
 }
 
 abstract class PubSubBase<T, W> {
     private _topic = new Set<SubscriberQueue<T, W>>();
+    private _closed: unknown;
 
     constructor(protected _capacity = Number.MAX_SAFE_INTEGER) {
         if (!Number.isSafeInteger(this._capacity) || this._capacity < 1) {
@@ -40,26 +53,54 @@ abstract class PubSubBase<T, W> {
         }
     }
 
-    publish(data: W): number {
-        return [...this._topic]
-            .filter((queue) => queue.matches(data))
-            .filter((queue) => queue.push(data) !== null)
-            .length;
+    get closed(): boolean {
+        return this._closed !== undefined;
     }
 
-    async publishOrWait(data: W, timeout?: number): Promise<number> {
-        const result = await Promise.all([...this._topic]
-            .filter((queue) => queue.matches(data))
-            .map((queue) => queue.pushOrWait(data, timeout)));
+    throwIfClosed(): void {
+        if (this.closed) {
+            throw this._closed;
+        }
+    }
 
+    close(reason: unknown = new DOMException(`${this.constructor.name} is closed`, 'InvalidStateError')): void {
+        if (this.closed) {
+            return;
+        }
+
+        this._closed = reason;
+
+        for (const queue of this._topic) {
+            queue.close(reason);
+        }
+    }
+
+    publish(data: W): number {
+        const queues = [...this._topic].filter((queue) => queue.matches(data));
+
+        this.throwIfClosed();
+
+        return queues.filter((queue) => queue.push(data) !== null).length;
+    }
+
+    async publishOrWait(data: W, options?: number | WaitOptions): Promise<number> {
+        const queues = [...this._topic].filter((queue) => queue.matches(data));
+
+        this.throwIfClosed();
+        waitOptions(options).signal?.throwIfAborted();
+
+        const result = await Promise.all(queues.map((queue) => queue.pushOrWait(data, options)));
         return result.filter((res) => res !== undefined && res !== null).length;
     }
 
-    subscribe(filter?: (data: T) => boolean): AsyncGenerator<T, void>;
-    subscribe(filter?: (data: T) => boolean, timeout?: number): AsyncGenerator<T | undefined, void>;
-    subscribe(timeout?: number): AsyncGenerator<T | undefined, void>;
-    subscribe(filter?: ((data: T) => boolean) | number, timeout?: number): AsyncGenerator<T | undefined, void> {
-        if (typeof filter === 'number') {
+    subscribe(filter?: ((data: T) => boolean) | UntimedWaitOptions): AsyncGenerator<T, void>;
+    subscribe(filter: ((data: T) => boolean) | undefined, options: UntimedWaitOptions): AsyncGenerator<T, void>;
+    subscribe(options: number | WaitOptions): AsyncGenerator<T | undefined, void>;
+    subscribe(filter: ((data: T) => boolean) | undefined, timeout: number | WaitOptions | undefined): AsyncGenerator<T | undefined, void>;
+    subscribe(filter?: ((data: T) => boolean) | number | WaitOptions, timeout?: number | WaitOptions): AsyncGenerator<T | undefined, void> {
+        this.throwIfClosed();
+
+        if (typeof filter === 'number' || (typeof filter === 'object' && filter !== null)) {
             timeout = filter;
             filter  = undefined;
         }
@@ -78,12 +119,17 @@ abstract class PubSubBase<T, W> {
         return gen;
     }
 
-    private async* _subscribe(queue: SubscriberQueue<T, W>, timeout: number | undefined) {
+    private async* _subscribe(queue: SubscriberQueue<T, W>, options: number | WaitOptions | undefined) {
         try {
             yield undefined; // Start
 
             while (true) {
-                yield await queue.shiftOrWait(timeout);
+                yield await queue.shiftOrWait(options);
+            }
+        } catch (err) {
+            // A topic close ends the subscription normally, unless the subscriber was aborted with the same reason
+            if (err !== this._closed || waitOptions(options).signal?.reason === err) {
+                throw err;
             }
         } finally {
             this._topic.delete(queue);

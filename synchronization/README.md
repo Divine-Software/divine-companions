@@ -20,7 +20,8 @@ a duplicate ID.
 ## Timeouts, cancellation and closing
 
 The blocking `wait()`/`lock()` methods of `Condition`, `Signal`, `Semaphore` and `Mutex`, as well as `pushOrWait()` and
-`shiftOrWait()` of `Queue` (and their fair variants) accept either a timeout in milliseconds or an options object with `timeout` and/or `signal` (an `AbortSignal`):
+`shiftOrWait()` of `Queue`, `publishOrWait()` and `subscribe()` of `PubSub` (and their fair variants) accept either a
+timeout in milliseconds or an options object with `timeout` and/or `signal` (an `AbortSignal`):
 
 * When the timeout expires, the call resolves to `false` (or `undefined` for signals).
 * When the signal is aborted, the call rejects with the signal's `reason`. An already aborted signal rejects at once.
@@ -32,6 +33,11 @@ but never a timeout.
 
 Closing a queue stops all writes and rejects blocked writers, but the remaining items can still be read. Readers get
 the close reason only once the queue is empty.
+
+Closing a PubSub stops publishing and rejects blocked publishers with the close reason. Existing subscribers drain
+their queued messages, then their async iterators complete normally. Aborting a subscription rejects the pending
+`next()` call and unsubscribes it (if `publishOrWait()` rejects, subscribers that already accepted the message may
+still receive it).
 
 ## Provided primitives
 

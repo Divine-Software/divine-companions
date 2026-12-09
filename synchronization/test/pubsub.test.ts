@@ -1,6 +1,6 @@
 import { expect } from 'expect';
 import { describe, it } from 'node:test';
-import { PubSub, FairPubSub } from '../src';
+import { FairPubSub, PubSub, type WaitOptions } from '../src';
 
 function testSubscriptionCleanup<W>(
     newPubSub: () => {
@@ -167,8 +167,136 @@ function testSubscriptionCleanup<W>(
     });
 }
 
+function testPubSubCloseAndCancellation<W>(
+    newPubSub: (capacity: number) => {
+        readonly closed: boolean;
+        readonly subscribers: number;
+        close(reason?: unknown): void;
+        subscribe(filter?: ((data: string) => boolean) | number | WaitOptions, timeout?: number | WaitOptions): AsyncGenerator<string | undefined, void>;
+        publish(data: W): number;
+        publishOrWait(data: W, options?: number | WaitOptions): Promise<number>;
+    },
+    newValue: (data: string) => W,
+) {
+    it('closes subscriptions normally after draining queued messages', async () => {
+        const ps = newPubSub(2);
+        const sub = ps.subscribe();
+
+        expect(ps.publish(newValue('first'))).toBe(1);
+        expect(ps.publish(newValue('second'))).toBe(1);
+        ps.close();
+
+        expect(ps.closed).toBe(true);
+        expect((await sub.next()).value).toBe('first');
+        expect((await sub.next()).value).toBe('second');
+        expect(await sub.next()).toEqual({ value: undefined, done: true });
+        expect(ps.subscribers).toBe(0);
+    });
+
+    it('rejects publishing and new subscriptions with its close reason', async () => {
+        const ps = newPubSub(1);
+        const reason = new Error('topic shutdown');
+        ps.close(reason);
+
+        expect(() => ps.publish(newValue('message'))).toThrow(reason);
+        await expect(ps.publishOrWait(newValue('message'))).rejects.toBe(reason);
+        expect(() => ps.subscribe()).toThrow(reason);
+    });
+
+    for (const method of ['publish', 'publishOrWait'] as const) {
+        it(`throws the close reason when a filter closes the topic during ${method}`, async () => {
+            const ps = newPubSub(1);
+            const reason = new Error('topic shutdown');
+            const sub = ps.subscribe(() => {
+                ps.close(reason);
+                return false;
+            });
+
+            await expect((async () => ps[method](newValue('message')))()).rejects.toBe(reason);
+            expect(ps.closed).toBe(true);
+            expect(await sub.next()).toEqual({ value: undefined, done: true });
+        });
+    }
+
+    it('rejects a blocked publisher with the topic close reason', async () => {
+        const ps = newPubSub(1);
+        const sub = ps.subscribe();
+        const reason = new Error('topic shutdown');
+        expect(ps.publish(newValue('first'))).toBe(1);
+        const pending = ps.publishOrWait(newValue('second'));
+
+        ps.close(reason);
+        await expect(pending).rejects.toBe(reason);
+        expect((await sub.next()).value).toBe('first');
+        expect(await sub.next()).toEqual({ value: undefined, done: true });
+    });
+
+    it('aborts a blocked publisher without closing the topic', async () => {
+        const ps = newPubSub(1);
+        const sub = ps.subscribe();
+        const ac = new AbortController();
+        const reason = new Error('publish cancelled');
+
+        expect(ps.publish(newValue('first'))).toBe(1);
+        await expect(ps.publishOrWait(newValue('second'), { signal: AbortSignal.abort(reason) })).rejects.toBe(reason);
+
+        const pending = ps.publishOrWait(newValue('second'), { signal: ac.signal });
+        ac.abort(reason);
+        await expect(pending).rejects.toBe(reason);
+        expect(ps.closed).toBe(false);
+        expect((await sub.next()).value).toBe('first');
+        await sub.return();
+    });
+
+    it('aborts subscriptions and removes them from the topic', async () => {
+        const ps = newPubSub(1);
+        const ac = new AbortController();
+        const reason = new Error('subscription cancelled');
+        const sub = ps.subscribe({ signal: ac.signal });
+        const pending = sub.next();
+
+        ac.abort(reason);
+        await expect(pending).rejects.toBe(reason);
+        expect(ps.subscribers).toBe(0);
+        expect(ps.publish(newValue('message'))).toBe(0);
+    });
+
+    it('does not block a subscription whose signal is already aborted', async () => {
+        const ps = newPubSub(1);
+        const reason = new Error('subscription cancelled');
+        const sub = ps.subscribe({ signal: AbortSignal.abort(reason) });
+
+        await expect(sub.next()).rejects.toBe(reason);
+        expect(ps.subscribers).toBe(0);
+    });
+
+    it('does not confuse an abort reason with the topic close marker', async () => {
+        const ps = newPubSub(1);
+        const ac = new AbortController();
+        const reason = new Error('same reason');
+        const sub = ps.subscribe({ signal: ac.signal });
+        const pending = sub.next();
+
+        ac.abort(reason);
+        ps.close(reason);
+
+        await expect(pending).rejects.toBe(reason);
+        expect(ps.subscribers).toBe(0);
+    });
+}
+
 describe('PubSub', () => {
     testSubscriptionCleanup(() => new PubSub<string>(1), (data) => data);
+    testPubSubCloseAndCancellation((capacity) => new PubSub<string>(capacity), (data) => data);
+
+    it('accepts an explicit undefined timeout with a filter', async () => {
+        const ps = new PubSub<string>();
+        const sub = ps.subscribe(() => true, undefined);
+
+        expect(ps.subscribers).toBe(1);
+        await sub.return();
+        expect(ps.subscribers).toBe(0);
+    });
 
     it('rejects undefined', async () => {
         const ps = new PubSub<string>();
@@ -273,6 +401,10 @@ describe('PubSub', () => {
 describe('FairPubSub', () => {
     testSubscriptionCleanup(
         () => new FairPubSub<string>(1),
+        (data) => ({ id: 'id', data, size: 1 }),
+    );
+    testPubSubCloseAndCancellation(
+        (capacity) => new FairPubSub<string>(capacity),
         (data) => ({ id: 'id', data, size: 1 }),
     );
 
