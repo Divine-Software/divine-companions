@@ -4,7 +4,7 @@
         "src/**/*.ts", "test/**/*.ts"
     ],
     "compilerOptions": {
-        "lib": ["ES2019", "DOM"],
+        "lib": ["ES2019", "DOM", "ESNext.Disposable"],
         "types": ["node"],
         "outDir": "build",
     },

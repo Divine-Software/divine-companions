@@ -1,11 +1,12 @@
 import { type DRRData } from './drr-queue';
 import { type UntimedWaitOptions, type WaitOptions } from './condition';
+import { Symbol_dispose } from './private/disposable';
 import { type BlockingQueue } from './private/queue';
 import { waitOptions } from './private/options';
 import { FairQueue, Queue } from './queue';
 
 class SubscriberQueue<T, W> {
-    private static _unsubscribeReason = new DOMException('Subscription ended', 'InvalidStateError');
+    private static _unsubscribeReason = new Error('Subscription ended');
 
     constructor(private _queue: BlockingQueue<T, W>, public readonly matches: (data: W) => boolean) {
     }
@@ -73,6 +74,10 @@ abstract class PubSubBase<T, W> {
         for (const queue of this._topic) {
             queue.close(reason);
         }
+    }
+
+    [Symbol_dispose](): void {
+        this.close();
     }
 
     publish(data: W): number {

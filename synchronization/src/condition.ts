@@ -1,4 +1,5 @@
 import { type DRRData, DRRQueue } from './drr-queue';
+import { Symbol_dispose } from './private/disposable';
 import { waitOptions } from './private/options';
 import { Deque, type FilterableQueue } from './private/queue';
 
@@ -54,6 +55,10 @@ abstract class SignalBase<T, W> {
         }
 
         this._aborted = 0;
+    }
+
+    [Symbol_dispose](): void {
+        this.close();
     }
 
     notify(value: T): boolean {
@@ -196,6 +201,10 @@ export class Condition {
         this._signal.close(reason);
     }
 
+    [Symbol_dispose](): void {
+        this.close();
+    }
+
     notify(): boolean {
         return this._signal.notify(true);
     }
@@ -224,6 +233,10 @@ export class FairCondition {
 
     close(reason: unknown = new DOMException('FairCondition is closed', 'InvalidStateError')): void {
         this._signal.close(reason);
+    }
+
+    [Symbol_dispose](): void {
+        this.close();
     }
 
     notify(): boolean {

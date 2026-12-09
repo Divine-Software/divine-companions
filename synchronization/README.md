@@ -42,6 +42,23 @@ the first `next()` call with the close reason rather than throwing synchronously
 pending `next()` call and unsubscribes it (if `publishOrWait()` rejects, subscribers that already accepted the message
 may still receive it).
 
+On runtimes supporting Explicit Resource Management, closable primitives can be closed with `using`:
+
+```ts
+using queue = new Queue<number>();
+```
+
+`Semaphore`, `FairSemaphore`, `Mutex` and `FairMutex` provide `acquire()` methods that return a disposable guard.
+The fair variants take a flow ID as their first argument:
+
+```ts
+using lock = await mutex.acquire({ signal });
+```
+
+An acquisition with a timeout returns `undefined` if it times out. `Lightswitch.acquire()` and
+`ReadWriteLock.acquireReader()`/`acquireWriter()` return equivalent guards. PubSub subscriptions are async-disposable;
+disposing one unsubscribes it.
+
 ## Provided primitives
 
 This section lists the synchronization primitives provided by this library.

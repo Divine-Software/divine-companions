@@ -1,4 +1,5 @@
 import { Condition, FairCondition, type UntimedWaitOptions, type WaitOptions } from './condition';
+import { createDisposable, Symbol_dispose } from './private/disposable';
 import { waitOptions } from './private/options';
 
 export class Semaphore {
@@ -20,6 +21,10 @@ export class Semaphore {
 
     close(reason: unknown = new DOMException('Semaphore is closed', 'InvalidStateError')): void {
         this._cond.close(reason);
+    }
+
+    [Symbol_dispose](): void {
+        this.close();
     }
 
     async protect<T>(func: () => Promise<T> | T, options?: UntimedWaitOptions): Promise<T> {
@@ -65,6 +70,14 @@ export class Semaphore {
         return true;
     }
 
+    acquire(options?: UntimedWaitOptions): Promise<Disposable>;
+    acquire(timeout: number | WaitOptions | undefined): Promise<Disposable | undefined>;
+    async acquire(timeout?: number | WaitOptions): Promise<Disposable | undefined> {
+        return await this.wait(timeout)
+            ? createDisposable(() => this.signal())
+            : undefined;
+    }
+
     signal(): void {
         if (++this._value <= 0) {
             this._cond.notify();
@@ -87,6 +100,10 @@ export class Mutex {
         this._semaphore.close(reason);
     }
 
+    [Symbol_dispose](): void {
+        this.close();
+    }
+
     protect<T>(func: () => Promise<T> | T, options?: UntimedWaitOptions): Promise<T> {
         return this._semaphore.protect(func, options);
     }
@@ -99,6 +116,12 @@ export class Mutex {
     lock(timeout: number | WaitOptions | undefined): Promise<boolean>;
     lock(timeout?: number | WaitOptions): Promise<boolean> {
         return this._semaphore.wait(timeout);
+    }
+
+    acquire(options?: UntimedWaitOptions): Promise<Disposable>;
+    acquire(timeout: number | WaitOptions | undefined): Promise<Disposable | undefined>;
+    acquire(timeout?: number | WaitOptions): Promise<Disposable | undefined> {
+        return this._semaphore.acquire(timeout);
     }
 
     unlock(): void {
@@ -129,6 +152,10 @@ export class FairSemaphore {
 
     close(reason: unknown = new DOMException('FairSemaphore is closed', 'InvalidStateError')): void {
         this._cond.close(reason);
+    }
+
+    [Symbol_dispose](): void {
+        this.close();
     }
 
     async protect<T>(id: string, func: () => Promise<T> | T, options?: UntimedWaitOptions): Promise<T> {
@@ -174,6 +201,14 @@ export class FairSemaphore {
         return true;
     }
 
+    acquire(id: string, options?: UntimedWaitOptions): Promise<Disposable>;
+    acquire(id: string, timeout: number | WaitOptions | undefined): Promise<Disposable | undefined>;
+    async acquire(id: string, timeout?: number | WaitOptions): Promise<Disposable | undefined> {
+        return await this.wait(id, timeout)
+            ? createDisposable(() => this.signal())
+            : undefined;
+    }
+
     signal(): void {
         if (++this._value <= 0) {
             this._cond.notify();
@@ -196,6 +231,10 @@ export class FairMutex {
         this._semaphore.close(reason);
     }
 
+    [Symbol_dispose](): void {
+        this.close();
+    }
+
     protect<T>(id: string, func: () => Promise<T> | T, options?: UntimedWaitOptions): Promise<T> {
         return this._semaphore.protect(id, func, options);
     }
@@ -208,6 +247,12 @@ export class FairMutex {
     lock(id: string, timeout: number | WaitOptions | undefined): Promise<boolean>;
     lock(id: string, timeout?: number | WaitOptions): Promise<boolean> {
         return this._semaphore.wait(id, timeout);
+    }
+
+    acquire(id: string, options?: UntimedWaitOptions): Promise<Disposable>;
+    acquire(id: string, timeout: number | WaitOptions | undefined): Promise<Disposable | undefined>;
+    acquire(id: string, timeout?: number | WaitOptions): Promise<Disposable | undefined> {
+        return this._semaphore.acquire(id, timeout);
     }
 
     unlock(): void {

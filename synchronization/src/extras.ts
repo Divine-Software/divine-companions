@@ -1,4 +1,5 @@
 import { Semaphore } from './semaphore'
+import { createDisposable, Symbol_dispose } from './private/disposable'
 
 export class Barrier {
     private _counter = 0;
@@ -23,6 +24,10 @@ export class Barrier {
     close(reason: unknown = new DOMException('Barrier is closed', 'InvalidStateError')): void {
         this._turnslide1.close(reason);
         this._turnslide2.close(reason);
+    }
+
+    [Symbol_dispose](): void {
+        this.close();
     }
 
     async phase1(): Promise<void> {
@@ -89,6 +94,11 @@ export class Lightswitch {
         }
     }
 
+    async acquire(): Promise<Disposable> {
+        await this.lock();
+        return createDisposable(() => this.unlock());
+    }
+
     unlock(): void {
         if (this._counter === 0) {
             throw new RangeError(`Calling unlock() without a previous lock() is not allowed`);
@@ -123,27 +133,43 @@ export class ReadWriteLock {
         this._roomEmpty.close(reason);
     }
 
-    async protectWriter<T>(func: () => Promise<T> | T): Promise<T> {
-        await this._turnslide.wait()
+    [Symbol_dispose](): void {
+        this.close();
+    }
+
+    async acquireWriter(): Promise<Disposable> {
+        await this._turnslide.wait();
         await this._roomEmpty.wait();
         this._turnslide.signal();
+
+        return createDisposable(() => this._roomEmpty.signal());
+    }
+
+    async acquireReader(): Promise<Disposable> {
+        await this._turnslide.wait();
+        this._turnslide.signal();
+        await this._readSwitch.lock();
+
+        return createDisposable(() => this._readSwitch.unlock());
+    }
+
+    async protectWriter<T>(func: () => Promise<T> | T): Promise<T> {
+        const guard = await this.acquireWriter();
 
         try {
             return await func();
         } finally {
-            this._roomEmpty.signal();
+            guard[Symbol_dispose]();
         }
     }
 
     async protectReader<T>(func: () => Promise<T> | T): Promise<T> {
-        await this._turnslide.wait()
-        this._turnslide.signal();
-        await this._readSwitch.lock();
+        const guard = await this.acquireReader();
 
         try {
             return await func();
         } finally {
-            this._readSwitch.unlock();
+            guard[Symbol_dispose]();
         }
     }
 }

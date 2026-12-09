@@ -1,5 +1,6 @@
 import Denque from 'denque';
 import { Condition, type UntimedWaitOptions, type WaitOptions } from '../condition';
+import { Symbol_dispose } from './disposable';
 import { waitOptions } from './options';
 
 export interface NonBlockingQueue<T, W> {
@@ -50,6 +51,10 @@ export abstract class BlockingQueue<T, W> implements NonBlockingQueue<T, W>{
         this._closed = reason;
         this._readCondition.close(reason);
         this._closeWriters(reason);
+    }
+
+    [Symbol_dispose](): void {
+        this.close();
     }
 
     isEmpty(): boolean {
