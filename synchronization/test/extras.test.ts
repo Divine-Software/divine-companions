@@ -47,6 +47,32 @@ describe('Barrier', () => {
 
         await Promise.all([barrier.wait(), barrier.wait()]);
     });
+
+    it('rejects current and future waiters when closed', async () => {
+        const barrier = new Barrier(2);
+        const reason = new Error('barrier shutdown');
+        const first = barrier.wait();
+
+        barrier.close(reason);
+
+        expect(barrier.closed).toBe(true);
+        await expect(first).rejects.toBe(reason);
+        await expect(barrier.wait()).rejects.toBe(reason);
+        await expect(barrier.phase1()).rejects.toBe(reason);
+        await expect(barrier.phase2()).rejects.toBe(reason);
+    });
+
+    it('rejects callers waiting at the second phase when closed', async () => {
+        const barrier = new Barrier(2);
+        await Promise.all([barrier.phase1(), barrier.phase1()]);
+        const first = barrier.phase2();
+        const reason = new Error('barrier shutdown');
+
+        barrier.close(reason);
+
+        await expect(first).rejects.toBe(reason);
+        await expect(barrier.phase2()).rejects.toBe(reason);
+    });
 });
 
 describe('Lightswitch', () => {
@@ -163,6 +189,27 @@ describe('Lightswitch', () => {
         expect(semaphore.take()).toBe(true);
         expect(() => lightswitch.unlock()).toThrow(RangeError);
     });
+
+    it('rejects pending and future lockers when its semaphore is closed, but lets holders unlock', async () => {
+        const semaphore = new Semaphore(1);
+        const holder = new Lightswitch(semaphore);
+        const reason = new Error('room shutdown');
+
+        await holder.lock();
+        semaphore.close(reason);
+        await expect(holder.lock()).rejects.toBe(reason);
+        holder.unlock();
+
+        const blocked = new Semaphore(0);
+        const lightswitch = new Lightswitch(blocked);
+        const first = lightswitch.lock();
+        const second = lightswitch.lock();
+
+        blocked.close(reason);
+        await expect(first).rejects.toBe(reason);
+        await expect(second).rejects.toBe(reason);
+        expect(() => lightswitch.unlock()).toThrow(RangeError);
+    });
 });
 
 describe('ReadWriteLock', () => {
@@ -257,4 +304,27 @@ describe('ReadWriteLock', () => {
         expect(await rw.protectReader(() => 42)).toBe(42);
         expect(await rw.protectWriter(() => 43)).toBe(43);
     });
+
+    for (const holder of ['protectReader', 'protectWriter'] as const) {
+        it(`rejects waiting and new callers when closed, but lets a ${holder === 'protectReader' ? 'reader' : 'writer'} finish`, async () => {
+            const rw = new ReadWriteLock();
+            const reason = new Error('lock shutdown');
+            let release!: () => void;
+            const holding = rw[holder](() => new Promise<string>((resolve) => { release = () => resolve('done'); }));
+            await new Promise<void>((resolve) => setImmediate(resolve));
+
+            const writer = rw.protectWriter(() => 'writer');
+            const reader = rw.protectReader(() => 'reader');
+            rw.close(reason);
+
+            expect(rw.closed).toBe(true);
+            await expect(writer).rejects.toBe(reason);
+            await expect(reader).rejects.toBe(reason);
+            await expect(rw.protectReader(() => 'late')).rejects.toBe(reason);
+            await expect(rw.protectWriter(() => 'late')).rejects.toBe(reason);
+
+            release();
+            await expect(holding).resolves.toBe('done');
+        });
+    }
 });

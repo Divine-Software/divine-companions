@@ -12,7 +12,22 @@ export class Barrier {
         }
     }
 
+    get closed(): boolean {
+        return this._turnslide1.closed;
+    }
+
+    throwIfClosed(): void {
+        this._turnslide1.throwIfClosed();
+    }
+
+    close(reason: unknown = new DOMException('Barrier is closed', 'InvalidStateError')): void {
+        this._turnslide1.close(reason);
+        this._turnslide2.close(reason);
+    }
+
     async phase1(): Promise<void> {
+        this.throwIfClosed();
+
         if (this._callers >= this._parties) {
             throw new RangeError('Too many callers entered the barrier');
         }
@@ -29,6 +44,8 @@ export class Barrier {
     }
 
     async phase2(): Promise<void> {
+        this.throwIfClosed();
+
         if (--this._counter === 0) {
             this._callers = 0;
 
@@ -55,6 +72,9 @@ export class Lightswitch {
     }
 
     async lock(): Promise<void> {
+        // Don't let new lockers join an acquisition that succeeded before the semaphore was closed
+        this._semaphore.throwIfClosed();
+
         this._acquisition ??= this._semaphore.wait();
         ++this._counter;
 
@@ -88,6 +108,19 @@ export class ReadWriteLock {
 
     constructor() {
         this._readSwitch = new Lightswitch(this._roomEmpty);
+    }
+
+    get closed(): boolean {
+        return this._turnslide.closed;
+    }
+
+    throwIfClosed(): void {
+        this._turnslide.throwIfClosed();
+    }
+
+    close(reason: unknown = new DOMException('ReadWriteLock is closed', 'InvalidStateError')): void {
+        this._turnslide.close(reason);
+        this._roomEmpty.close(reason);
     }
 
     async protectWriter<T>(func: () => Promise<T> | T): Promise<T> {

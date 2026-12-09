@@ -83,3 +83,6 @@ Just a semaphore initialized to 1 and with more appropriate method names.
 
 A few extra primitives taken more or less verbatim from the [The Little Book of
 Semaphores](http://greenteapress.com/wp/semaphores/) by Allen B. Downey. There are no fair variants of these.
+
+`Barrier` and `ReadWriteLock` can be closed, but do not support `AbortSignal` cancellation. `Lightswitch` shares its
+semaphore with its caller; close that semaphore to reject its pending and future `lock()` calls.
