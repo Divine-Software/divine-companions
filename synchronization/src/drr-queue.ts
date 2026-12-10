@@ -1,4 +1,4 @@
-import { Deque, type FilterableQueue } from './private/queue';
+import { Deque, type NonBlockingQueue } from './private/queue';
 
 class Flow<T> {
     queue   = new Deque<{ data: T, size: number}>();
@@ -13,7 +13,7 @@ export interface DRRData<T> {
     size: number;
 }
 
-export class DRRQueue<T> implements FilterableQueue<T, DRRData<T>> {
+export class DRRQueue<T> implements NonBlockingQueue<T, DRRData<T>> {
     private _activeFlow:  Flow<T> | undefined;
     private _activeList:  Deque<Flow<T>>;
     private _quantumSize: number;
@@ -70,16 +70,24 @@ export class DRRQueue<T> implements FilterableQueue<T, DRRData<T>> {
         return result;
     }
 
-    filter(keep: (data: T) => boolean): void {
-        for (const flow of Object.values(this._flows)) {
-            const length = flow.queue.length;
+    /**
+     * Keeps only the queued items for which `keep` returns `true`, preserving their order within each flow. Flows
+     * left empty are removed and rejoin the round when they get new items.
+     *
+     * @param  keep  Returns `true` to keep an item and `false` to remove it.
+     * @returns      The number of removed items.
+     */
+    retain(keep: (data: T) => boolean): number {
+        const length = this._length;
 
-            flow.queue.filter((item) => keep(item.data));
-            this._length -= length - flow.queue.length;
+        for (const flow of Object.values(this._flows)) {
+            this._length -= flow.queue.retain((item) => keep(item.data));
             this._deactivateIfEmpty(flow);
         }
 
-        this._activeList.filter((flow) => !flow.queue.isEmpty());
+        this._activeList.retain((flow) => !flow.queue.isEmpty());
+
+        return length - this._length;
     }
 
     private _deactivateIfEmpty(flow: Flow<T>): void {

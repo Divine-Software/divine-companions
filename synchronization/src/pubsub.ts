@@ -8,7 +8,15 @@ import { FairQueue, Queue } from './queue';
 class SubscriberQueue<T, W> {
     private static _unsubscribeReason = new Error('Subscription ended');
 
-    constructor(private _queue: BlockingQueue<T, W>, public readonly matches: (data: W) => boolean) {
+    constructor(
+        private _queue: BlockingQueue<T, W>,
+        private _toValue: (data: W) => T,
+        private _filter: (data: T) => boolean,
+    ) {
+    }
+
+    matches(data: W): boolean {
+        return this._filter(this._toValue(data));
     }
 
     push(data: W): number | null {
@@ -39,6 +47,10 @@ class SubscriberQueue<T, W> {
         return this._queue.shiftOrWait(options);
     }
 
+    retain(keep: (data: T) => boolean): number {
+        return this._queue.retain(keep);
+    }
+
     close(reason: unknown = SubscriberQueue._unsubscribeReason): void {
         this._queue.close(reason);
     }
@@ -50,7 +62,7 @@ abstract class PubSubBase<T, W> {
 
     constructor(protected _capacity = Number.MAX_SAFE_INTEGER) {
         if (!Number.isSafeInteger(this._capacity) || this._capacity < 1) {
-            throw new RangeError('Capacity must be a positive integer');
+            throw new RangeError('Capacity must be a positive safe integer');
         }
     }
 
@@ -96,6 +108,23 @@ abstract class PubSubBase<T, W> {
 
         const result = await Promise.all(queues.map((queue) => queue.pushOrWait(data, options)));
         return result.filter((res) => res !== undefined && res !== null).length;
+    }
+
+    /**
+     * Keeps only buffered messages for which `keep` returns `true`, across all active subscriptions.
+     * Messages already delivered to subscribers cannot be recalled.
+     *
+     * @param  keep  Returns `true` to keep a message and `false` to remove it.
+     * @returns      The total number of buffered deliveries removed across all subscriptions.
+     */
+    retain(keep: (data: T) => boolean): number {
+        let removed = 0;
+
+        for (const queue of this._topic) {
+            removed += queue.retain(keep);
+        }
+
+        return removed;
     }
 
     subscribe(filter?: ((data: T) => boolean) | UntimedWaitOptions): AsyncGenerator<T, void>;
@@ -160,12 +189,12 @@ abstract class PubSubBase<T, W> {
 
 export class PubSub<T> extends PubSubBase<T, T> {
     protected override _createQueue(filter: (value: T) => boolean): SubscriberQueue<T, T> {
-        return new SubscriberQueue(new Queue<T>(this._capacity), filter);
+        return new SubscriberQueue(new Queue<T>(this._capacity), (data) => data, filter);
     }
 }
 
 export class FairPubSub<T> extends PubSubBase<T, DRRData<T>> {
     protected override _createQueue(filter: (value: T) => boolean): SubscriberQueue<T, DRRData<T>> {
-        return new SubscriberQueue(new FairQueue<T>(this._capacity), (data: DRRData<T>) => filter(data.data));
+        return new SubscriberQueue(new FairQueue<T>(this._capacity), (data) => data.data, filter);
     }
 }

@@ -235,7 +235,7 @@ describe('Condition', () => {
     });
 
     it('compacts timed-out waiters without losing live ones', async (t) => {
-        const filter = t.mock.method(Deque.prototype, 'filter');
+        const retain = t.mock.method(Deque.prototype, 'retain');
         const cond = new Condition();
         let woken = 0;
         const live = Array.from({ length: 10 }, () => cond.wait().then(() => ++woken));
@@ -245,8 +245,8 @@ describe('Condition', () => {
         }
 
         // Compacts periodically, not on every timeout
-        expect(filter.mock.callCount()).toBeGreaterThan(0);
-        expect(filter.mock.callCount()).toBeLessThanOrEqual(10);
+        expect(retain.mock.callCount()).toBeGreaterThan(0);
+        expect(retain.mock.callCount()).toBeLessThanOrEqual(10);
 
         cond.notifyAll();
         await Promise.all(live);
@@ -279,7 +279,7 @@ describe('FairCondition', () => {
     });
 
     it('wakes live waiters fairly after compacting timed-out waiters', async (t) => {
-        const filter = t.mock.method(Deque.prototype, 'filter');
+        const retain = t.mock.method(Deque.prototype, 'retain');
         const cond = new FairCondition();
         const order: string[] = [];
         const live = [cond.wait('1').then(() => order.push('a')),
@@ -290,7 +290,7 @@ describe('FairCondition', () => {
             expect(await cond.wait(i % 2 ? '1' : '3', 0)).toBe(false);
         }
 
-        expect(filter.mock.callCount()).toBeGreaterThan(0);
+        expect(retain.mock.callCount()).toBeGreaterThan(0);
         cond.notifyAll();
         await Promise.all(live);
         expect(order).toEqual(['a', 'c', 'b']);

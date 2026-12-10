@@ -1,7 +1,7 @@
 import { type DRRData, DRRQueue } from './drr-queue';
 import { Symbol_dispose } from './private/disposable';
 import { waitOptions } from './private/options';
-import { Deque, type FilterableQueue } from './private/queue';
+import { Deque, type NonBlockingQueue } from './private/queue';
 
 export interface WaitOptions {
     /** Give up after this many milliseconds, resolving to `undefined`/`false` instead of a value. */
@@ -25,7 +25,7 @@ abstract class SignalBase<T, W> {
     private _aborted = 0;
     private _closed: unknown | undefined;
 
-    constructor(private _value: T | undefined, private _waiters: FilterableQueue<Waiter<T>, W>) {}
+    constructor(private _value: T | undefined, private _waiters: NonBlockingQueue<Waiter<T>, W>) {}
 
     get value(): T | undefined {
         return this._value;
@@ -111,7 +111,7 @@ abstract class SignalBase<T, W> {
                 waiter.aborted = true;
 
                 if (++this._aborted > this._waiters.length / 2) {
-                    this._waiters.filter((w) => !w.aborted);
+                    this._waiters.retain((w) => !w.aborted);
                     this._aborted = 0;
                 }
             };

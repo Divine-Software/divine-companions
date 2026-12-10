@@ -9,7 +9,7 @@ export class Barrier {
 
     constructor(private _parties: number) {
         if (!Number.isSafeInteger(_parties) || _parties < 1) {
-            throw new RangeError('Barrier parties must be a positive integer');
+            throw new RangeError('Barrier parties must be a positive safe integer');
         }
     }
 

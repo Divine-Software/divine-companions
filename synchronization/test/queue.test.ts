@@ -4,14 +4,14 @@ import { DRRData, FairQueue, Queue } from '../src';
 import { BlockingQueue, Deque } from '../src/private/queue';
 
 describe('Deque', () => {
-    it('filters items in order', () => {
+    it('retains items in order', () => {
         const d = new Deque<number>();
         [1, 2, 3, 4, 5].forEach((n) => d.push(n));
 
-        d.filter((n) => n % 2 === 1);
+        expect(d.retain((n) => n % 2 === 1)).toBe(2);
         expect(d.toArray()).toEqual([1, 3, 5]);
 
-        d.filter(() => false);
+        expect(d.retain(() => false)).toBe(3);
         expect(d.length).toBe(0);
         d.push(6);
         expect(d.toArray()).toEqual([6]);
@@ -172,6 +172,25 @@ function testBlockingQueue<W>(newQueue: (capacity: number) => BlockingQueue<stri
         expect(q.length).toBe(2);
         expect(await Promise.all(writers)).toEqual([1, 2]);
         expect([q.shift(), q.shift()]).toEqual(['three', 'four']);
+    });
+
+    it('retains items in order and wakes a writer for each removed item', async () => {
+        const q = newQueue(3);
+        q.push(newValue('one'));
+        q.push(newValue('two'));
+        q.push(newValue('three'));
+        const writers = [
+            q.pushOrWait(newValue('four')),
+            q.pushOrWait(newValue('five')),
+        ];
+
+        expect(q.retain((data) => data === 'two')).toBe(2);
+        expect(await Promise.all(writers)).toEqual([2, 3]);
+        expect(q.retain(() => true)).toBe(0);
+
+        q.close();
+        expect(q.retain((data) => data !== 'four')).toBe(1);
+        expect([q.shift(), q.shift()]).toEqual(['two', 'five']);
     });
 
     it('rejects writes above capacity', () => {

@@ -72,7 +72,7 @@ queues.forEach(([name, createQueue]) => describe(name, () => {
     });
 }));
 
-describe('DRRQueue.filter', () => {
+describe('DRRQueue.retain', () => {
     it('removes items while keeping the length and fair order', () => {
         const q = new DRRQueue<number>();
         q.push({ id: 'a', data: 1, size: 1 });
@@ -82,14 +82,14 @@ describe('DRRQueue.filter', () => {
         q.push({ id: 'b', data: 5, size: 1 });
         q.push({ id: 'c', data: 6, size: 1 });
 
-        q.filter((data) => data !== 2 && data !== 6);
+        expect(q.retain((data) => data !== 2 && data !== 6)).toBe(2);
 
         expect(q.length).toBe(4);
         expect([q.shift(), q.shift(), q.shift(), q.shift(), q.shift()]).toEqual([1, 4, 3, 5, undefined]);
         expect(q.length).toBe(0);
     });
 
-    it('reuses flows emptied by filtering', () => {
+    it('reuses flows emptied by retain', () => {
         const q = new DRRQueue<number>();
         q.push({ id: 'a', data: 1, size: 1 });
         q.push({ id: 'a', data: 2, size: 1 });
@@ -97,12 +97,12 @@ describe('DRRQueue.filter', () => {
         q.push({ id: 'c', data: 4, size: 1 });
         expect(q.shift()).toBe(1); // 'a' is now the active flow
 
-        q.filter((data) => data !== 2 && data !== 4);
+        q.retain((data) => data !== 2 && data !== 4);
         q.push({ id: 'a', data: 5, size: 1 });
         q.push({ id: 'c', data: 6, size: 1 });
 
         expect(q.length).toBe(3);
-        // Flows emptied by filtering rejoin the round in the order they get new items
+        // Flows emptied by retain rejoin the round in the order they get new items
         expect([q.shift(), q.shift(), q.shift(), q.shift()]).toEqual([3, 5, 6, undefined]);
         expect(q.length).toBe(0);
     });
@@ -156,7 +156,7 @@ describe('DRRQueue flows', () => {
 
         expect(flowIds()).toEqual(['kept']);
 
-        q.filter(() => false);
+        expect(q.retain(() => false)).toBe(1);
         expect(flowIds()).toEqual([]);
         expect(q.length).toBe(0);
     });

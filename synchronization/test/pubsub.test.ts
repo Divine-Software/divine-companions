@@ -325,9 +325,41 @@ function testPubSubCloseAndCancellation<W>(
     });
 }
 
+function testPubSubRetain<W>(
+    newPubSub: (capacity: number) => {
+        subscribe(filter?: (data: string) => boolean): AsyncGenerator<string, void>;
+        publish(data: W): number;
+        publishOrWait(data: W): Promise<number>;
+        retain(keep: (data: string) => boolean): number;
+    },
+    newValue: (data: string) => W,
+) {
+    it('retains buffered messages across subscriptions and wakes blocked publishers', async () => {
+        const ps = newPubSub(2);
+        const first = ps.subscribe();
+        const second = ps.subscribe();
+
+        expect(ps.publish(newValue('remove'))).toBe(2);
+        expect(ps.publish(newValue('keep'))).toBe(2);
+
+        const pending = ps.publishOrWait(newValue('last'));
+        await new Promise<void>((resolve) => setImmediate(resolve));
+
+        expect(ps.retain((data) => data !== 'remove')).toBe(2);
+        expect(await pending).toBe(2);
+        expect((await first.next()).value).toBe('keep');
+        expect((await first.next()).value).toBe('last');
+        expect((await second.next()).value).toBe('keep');
+        expect((await second.next()).value).toBe('last');
+
+        await Promise.all([first.return(), second.return()]);
+    });
+}
+
 describe('PubSub', () => {
     testSubscriptionCleanup(() => new PubSub<string>(1), (data) => data);
     testPubSubCloseAndCancellation((capacity) => new PubSub<string>(capacity), (data) => data);
+    testPubSubRetain((capacity) => new PubSub<string>(capacity), (data) => data);
 
     it('accepts an explicit undefined timeout with a filter', async () => {
         const ps = new PubSub<string>();
@@ -452,6 +484,10 @@ describe('FairPubSub', () => {
         (data) => ({ id: 'id', data, size: 1 }),
     );
     testPubSubCloseAndCancellation(
+        (capacity) => new FairPubSub<string>(capacity),
+        (data) => ({ id: 'id', data, size: 1 }),
+    );
+    testPubSubRetain(
         (capacity) => new FairPubSub<string>(capacity),
         (data) => ({ id: 'id', data, size: 1 }),
     );

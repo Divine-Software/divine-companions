@@ -8,10 +8,7 @@ export interface NonBlockingQueue<T, W> {
 
     push(data: W): number;
     shift(): T | undefined;
-}
-
-export interface FilterableQueue<T, W> extends NonBlockingQueue<T, W> {
-    filter(keep: (data: T) => boolean): void;
+    retain(keep: (data: T) => boolean): number;
 }
 
 export abstract class BlockingQueue<T, W> implements NonBlockingQueue<T, W>{
@@ -20,7 +17,7 @@ export abstract class BlockingQueue<T, W> implements NonBlockingQueue<T, W>{
 
     constructor(private _queue: NonBlockingQueue<T, W>, protected _capacity = Number.MAX_SAFE_INTEGER) {
         if (!Number.isSafeInteger(this._capacity) || this._capacity < 1) {
-            throw new RangeError('Capacity must be a positive integer');
+            throw new RangeError('Capacity must be a positive safe integer');
         }
     }
 
@@ -124,6 +121,23 @@ export abstract class BlockingQueue<T, W> implements NonBlockingQueue<T, W>{
 
         return this.shift();
     }
+
+    /**
+     * Keeps only the queued items for which `keep` returns `true`, preserving their order. Wakes one blocked writer
+     * per removed item. Also works on a closed queue.
+     *
+     * @param  keep  Returns `true` to keep an item and `false` to remove it.
+     * @returns      The number of removed items.
+     */
+    retain(keep: (data: T) => boolean): number {
+        const removed = this._queue.retain(keep);
+
+        for (let i = 0; i < removed; ++i) {
+            this._notifyWriter();
+        }
+
+        return removed;
+    }
 }
 
 function deadline(timeout: number | WaitOptions | undefined) {
@@ -138,11 +152,14 @@ function remaining(expires: number | undefined) {
     return expires !== undefined ? expires - performance.now() : undefined;
 }
 
-export class Deque<T> extends Denque<T> implements FilterableQueue<T, T> {
-    filter(keep: (data: T) => boolean): void {
+export class Deque<T> extends Denque<T> implements NonBlockingQueue<T, T> {
+    retain(keep: (data: T) => boolean): number {
         const kept = this.toArray().filter(keep);
+        const removed = this.length - kept.length;
 
         this.clear();
         kept.forEach((data) => this.push(data));
+
+        return removed;
     }
 }
