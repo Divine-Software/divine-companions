@@ -141,3 +141,8 @@ if (!limiter.limit(clientId).take()) {
 
 The number of tracked keys can be capped, and fully refilled keys are reclaimed automatically. `retain()` passes each
 key and the milliseconds until it is fully refilled, for custom cleanup. Quota is local to the limiter instance.
+
+## API documentation
+
+The complete [API reference](https://github.com/Divine-Software/divine-companions/tree/master/synchronization/docs)
+is generated from the TSDoc comments in the source code.

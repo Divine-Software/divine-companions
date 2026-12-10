@@ -1,5 +1,6 @@
 import { Deque, type NonBlockingQueue } from './private/queue';
 
+/** @internal */
 class Flow<T> {
     queue   = new Deque<{ data: T, size: number}>();
     deficit = 0;

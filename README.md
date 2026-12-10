@@ -3,11 +3,11 @@
 This is a collection of various companion modules for the Divine ecosystem, organized in a monorepo for convenience and
 documentation purposes. The currently included modules are:
 
-* [@divine/judgement]:          The Divine Judgement: Enforce TypeScript types at runtime.
-* [@divine/judgement-cli]:      The Divine Judgement: Schema/Code generator CLI.
-* [@divine/localization]:       The Divine Localization Library.
-* [@divine/synchronization]:    The Divine Synchronization Library.
-* [@divine/sysconsole]:         The Divine Syslog Console.
+* [@divine/judgement]:          The Divine Judgement: Enforce TypeScript types at runtime. ([API](judgement/docs))
+* [@divine/judgement-cli]:      The Divine Judgement: Schema/Code generator CLI. ([API](judgement-cli/docs))
+* [@divine/localization]:       The Divine Localization Library. ([API](localization/docs))
+* [@divine/synchronization]:    The Divine Synchronization Library. ([API](synchronization/docs))
+* [@divine/sysconsole]:         The Divine Syslog Console. ([API](sysconsole/docs))
 
 Candidates for migration to this monorepo in the future:
 

@@ -75,6 +75,11 @@ const html = <body>
 
 Check out the fully interactive [Playground] example to better understand how it works. Make some mistakes and see what happens!
 
+## API documentation
+
+The complete [API reference](https://github.com/Divine-Software/divine-companions/tree/master/localization/docs)
+is generated from the TSDoc comments in the source code.
+
 ## Prior Art
 
 These ideas are not new. I found the 20 year old [Maketext] article, shared by *m0llusk* on *Hacker News*, particularly

@@ -5,6 +5,7 @@ interface Closable {
     close(reason?: unknown): void;
 }
 
+/** @internal */
 interface Entry<V> {
     value: V;
     users: number;

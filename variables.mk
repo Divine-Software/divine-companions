@@ -4,3 +4,4 @@ NODE_TEST_OPTS	= \
 	--enable-source-maps --test --experimental-test-coverage --test-timeout=5000 \
 	--test-reporter=spec --test-reporter-destination=stdout \
 	--test-reporter=lcov --test-reporter-destination=coverage/lcov.info
+DOCS_ENTRY	= $(patsubst build/%.d.ts,%.ts,$(shell node -p "require('./package.json').types"))

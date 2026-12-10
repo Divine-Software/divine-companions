@@ -21,6 +21,9 @@ test::	build lint								## Build and run all tests
 	mkdir -p coverage
 	pnpm exec node $(NODE_TEST_OPTS) '*/build/test/**/*.test.js'
 
+docs:		build								## Build API documentation for all packages
+	@for package in $(SUB_PACKAGES); do echo "► $${package} ► $@"; $(MAKE) -C $${package} $@ || exit; done
+
 clean::										## Clean all build artifacts (but not dependencies)
 	rm -rf coverage
 
@@ -30,10 +33,10 @@ distclean::									## Like clean, but also remove all dependencies
 commit:		prepare								## Commit a change and create a change-log entry for it
 	pnpm exec changeset
 
-release:	pristine prepare						## Bump all package versions and generate change-log.
+release:	docs pristine prepare						## Bump all package versions and generate change-log.
 	pnpm exec changeset version
 
-publish:	pristine clean build test					## Publish all new packages to NPM
+publish:	docs pristine clean build test					## Publish all new packages to NPM
 	pnpm publish -r --access public
 	GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=tag.gpgSign GIT_CONFIG_VALUE_0=true pnpm exec changeset git-tag
 
@@ -43,4 +46,4 @@ pristine:
 clean distclean::
 	@for package in $(SUB_PACKAGES); do echo "► $${package} ► $@"; $(MAKE) -C $${package} $@; done
 
-.PHONY:		all prepare build lint test clean distclean commit release publish pristine
+.PHONY:		all prepare build lint test docs clean distclean commit release publish pristine

@@ -23,6 +23,7 @@ export interface RateLimitRule {
  */
 export type RateLimitRefund = () => void;
 
+/** @internal */
 interface State<K> {
     rules:     ReadonlyArray<RateLimitRule>;
     entries:   Map<K, Entry>;
@@ -30,11 +31,13 @@ interface State<K> {
     condition: Condition;
 }
 
+/** @internal */
 interface Entry {
     updated: number;
     buckets: Array<Bucket | undefined>;
 }
 
+/** @internal */
 interface Bucket {
     debt: number;
 }
@@ -127,7 +130,7 @@ export class RateLimiter<K = string> {
      *
      * @param  rules         One rule or a nonempty array of rules. Every rule applies to every key.
      * @param  capacity      Maximum number of tracked keys. Defaults to `Number.MAX_SAFE_INTEGER`.
-     * @throws {RangeError}  if the rules are empty or invalid, or capacity is not a positive safe integer.
+     * @throws {RangeError}  If the rules are empty or invalid, or capacity is not a positive safe integer.
      */
     constructor(rules: RateLimitRule | readonly RateLimitRule[], capacity = Number.MAX_SAFE_INTEGER) {
         rules = Array.isArray(rules) ? rules : [rules];
@@ -251,6 +254,7 @@ export class RateLimiter<K = string> {
 
 /** A reusable handle for taking or waiting for quota at a particular key and cost. */
 class RateLimit<K> {
+    /** @internal */
     constructor(private _state: State<K>, private _key: K, private _cost: number) {
         if (!Number.isSafeInteger(_cost) || _cost < 1) {
             throw new RangeError('Charge cost must be a positive safe integer');

@@ -18,12 +18,14 @@ export interface UntimedWaitOptions extends WaitOptions {
     timeout?: undefined;
 }
 
+/** @internal */
 interface Waiter<T> {
     callback: (value: T) => void;
     fail:     (error: unknown) => void;
     aborted:  boolean;
 }
 
+/** @internal */
 abstract class SignalBase<T, W> {
     private _aborted = 0;
     private _closed: unknown | undefined;

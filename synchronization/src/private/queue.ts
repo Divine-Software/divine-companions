@@ -3,6 +3,7 @@ import { Condition, type UntimedWaitOptions, type WaitOptions } from '../conditi
 import { Symbol_dispose } from './disposable';
 import { waitOptions } from './options';
 
+/** @internal */
 export interface NonBlockingQueue<T, W> {
     readonly length: number;
 
@@ -11,6 +12,7 @@ export interface NonBlockingQueue<T, W> {
     retain(keep: (data: T) => boolean): number;
 }
 
+/** @internal */
 export abstract class BlockingQueue<T, W> implements NonBlockingQueue<T, W>{
     private   _readCondition  = new Condition();
     private   _closed: unknown | undefined;
@@ -208,6 +210,7 @@ function remaining(expires: number | undefined) {
     return expires !== undefined ? expires - performance.now() : undefined;
 }
 
+/** @internal */
 export class Deque<T> extends Denque<T> implements NonBlockingQueue<T, T> {
     retain(keep: (data: T) => boolean): number {
         const kept = this.toArray().filter(keep);

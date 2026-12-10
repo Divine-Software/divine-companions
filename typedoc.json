@@ -1,0 +1,30 @@
+{
+    "$schema": "https://typedoc-plugin-markdown.org/schema.json",
+    "plugin": [
+        "typedoc-plugin-markdown",
+        "typedoc-plugin-missing-exports",
+        "./typedoc-compact.mjs"
+    ],
+    "readme": "none",
+    "entryFileName": "README.md",
+    "excludePrivate": true,
+    "excludeProtected": true,
+    "excludeInternal": true,
+    "placeInternalsInOwningModule": true,
+    "excludeExternals": true,
+    "hidePageHeader": true,
+    "hideBreadcrumbs": true,
+    "useCodeBlocks": true,
+    "disableSources": true,
+    "parametersFormat": "table",
+    "interfacePropertiesFormat": "table",
+    "classPropertiesFormat": "table",
+    "typeAliasPropertiesFormat": "table",
+    "enumMembersFormat": "table",
+    "propertyMembersFormat": "table",
+    "typeDeclarationFormat": "table",
+    "theme": "compact",
+    "preservedTypeAnnotationTags": [
+        "@throws"
+    ]
+}

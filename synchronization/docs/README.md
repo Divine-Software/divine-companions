@@ -1,0 +1,47 @@
+# @divine/synchronization
+
+## Classes
+
+- [Barrier](classes/Barrier.md)
+- [Condition](classes/Condition.md)
+- [DRRQueue](classes/DRRQueue.md)
+- [FairCondition](classes/FairCondition.md)
+- [FairMutex](classes/FairMutex.md)
+- [FairPubSub](classes/FairPubSub.md)
+- [FairQueue](classes/FairQueue.md)
+- [FairSemaphore](classes/FairSemaphore.md)
+- [FairSignal](classes/FairSignal.md)
+- [KeyedPool](classes/KeyedPool.md)
+- [Lightswitch](classes/Lightswitch.md)
+- [Mutex](classes/Mutex.md)
+- [PubSub](classes/PubSub.md)
+- [Queue](classes/Queue.md)
+- [RateLimit](classes/RateLimit.md)
+- [RateLimiter](classes/RateLimiter.md)
+- [ReadWriteLock](classes/ReadWriteLock.md)
+- [Semaphore](classes/Semaphore.md)
+- [Signal](classes/Signal.md)
+
+## Interfaces
+
+- [Closable](interfaces/Closable.md)
+- [DRRData](interfaces/DRRData.md)
+- [RateLimitRule](interfaces/RateLimitRule.md)
+- [UntimedWaitOptions](interfaces/UntimedWaitOptions.md)
+- [WaitOptions](interfaces/WaitOptions.md)
+
+## Type Aliases
+
+- [RateLimitRefund](type-aliases/RateLimitRefund.md)
+
+## Accessors
+
+### value
+
+#### Get Signature
+
+```ts
+get value(): T | undefined;
+```
+
+The latest value sent, or the initial value before the first notification.

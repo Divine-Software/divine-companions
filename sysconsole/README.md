@@ -23,6 +23,11 @@ without an inferred name have no function name to display.
 
 Failed `console.assert()` calls log at error severity; successful assertions produce no output.
 
+## API documentation
+
+The complete [API reference](https://github.com/Divine-Software/divine-companions/tree/master/sysconsole/docs)
+is generated from the TSDoc comments in the source code.
+
 ## Tests
 
 Run `make -C sysconsole test` from the repository root to build and run the automated tests.

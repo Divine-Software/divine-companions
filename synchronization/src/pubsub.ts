@@ -5,6 +5,7 @@ import { type BlockingQueue } from './private/queue';
 import { waitOptions } from './private/options';
 import { FairQueue, Queue } from './queue';
 
+/** @internal */
 class SubscriberQueue<T, W> {
     private static _unsubscribeReason = new Error('Subscription ended');
 
@@ -56,6 +57,7 @@ class SubscriberQueue<T, W> {
     }
 }
 
+/** @internal */
 abstract class PubSubBase<T, W> {
     private _topic = new Set<SubscriberQueue<T, W>>();
     private _closed: unknown;

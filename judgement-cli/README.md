@@ -46,6 +46,11 @@ if (is('MyConfigFile', config)) {
 }
 ```
 
+## API documentation
+
+The complete [API reference](https://github.com/Divine-Software/divine-companions/tree/master/judgement-cli/docs)
+is generated from the TSDoc comments in the source code.
+
 ## Acknowledgements
 
 This project is based on [ts-json-schema-generator](https://github.com/vega/ts-json-schema-generator) and uses
