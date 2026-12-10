@@ -131,11 +131,11 @@ function deadline(timeout: number | WaitOptions | undefined) {
 
     signal?.throwIfAborted();
 
-    return { signal, expires: ms !== undefined ? Date.now() + ms : undefined };
+    return { signal, expires: ms !== undefined ? performance.now() + ms : undefined };
 }
 
 function remaining(expires: number | undefined) {
-    return expires !== undefined ? expires - Date.now() : undefined;
+    return expires !== undefined ? expires - performance.now() : undefined;
 }
 
 export class Deque<T> extends Denque<T> implements FilterableQueue<T, T> {

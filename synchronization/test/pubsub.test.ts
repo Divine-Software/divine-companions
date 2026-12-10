@@ -361,11 +361,11 @@ describe('PubSub', () => {
         const ps = new PubSub<string>();
         const s1 = ps.subscribe(100);
 
-        const start = Date.now();
+        const start = performance.now();
         const i1 = await s1.next();
         expect(i1.done).toBe(false);
         expect(i1.value).toBe(undefined);
-        expect(Date.now() >= start + 100).toBe(true);
+        expect(performance.now() >= start + 100).toBe(true);
 
         expect(ps.subscribers).toBe(1);
 

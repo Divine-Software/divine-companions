@@ -140,14 +140,16 @@ abstract class SignalBase<T, W> {
 
             if (timeout !== undefined) {
                 const limit = 2 ** 31 - 1;
-                const until = Date.now() + timeout;
+                const until = performance.now() + timeout;
                 const rearm = () => {
-                    const remaining = Math.max(until - Date.now(), 0);
-
-                    timer = setTimeout(remaining > limit ? rearm : () => {
-                        giveUp();
-                        resolve(undefined);
-                    }, Math.min(remaining, limit));
+                    timer = setTimeout(() => {
+                        if (until > performance.now()) {
+                            rearm();
+                        } else {
+                            giveUp();
+                            resolve(undefined);
+                        }
+                    }, Math.min(Math.max(Math.ceil(until - performance.now()), 0), limit));
                 };
 
                 rearm();
