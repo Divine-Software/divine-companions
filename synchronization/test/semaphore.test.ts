@@ -121,6 +121,32 @@ for (const SemaphoreType of [Semaphore, FairSemaphore]) {
     });
 }
 
+async function assertSemaphoreValue(semaphore: Semaphore | FairSemaphore, wait: () => Promise<unknown>) {
+    expect(semaphore.value).toBe(1);
+    expect(semaphore.take()).toBe(true);
+    expect(semaphore.value).toBe(0);
+
+    const waiter = wait();
+    expect(semaphore.value).toBe(-1);
+    semaphore.signal();
+    await waiter;
+    expect(semaphore.value).toBe(0);
+}
+
+describe('Semaphore value', () => {
+    it('reflects available permits and waiting callers', async () => {
+        const semaphore = new Semaphore(1);
+        await assertSemaphoreValue(semaphore, () => semaphore.wait());
+    });
+});
+
+describe('FairSemaphore value', () => {
+    it('reflects available permits and waiting callers', async () => {
+        const semaphore = new FairSemaphore(1);
+        await assertSemaphoreValue(semaphore, () => semaphore.wait('id'));
+    });
+});
+
 describe('FairSemaphore', () => {
     it('restores its count when a contended wait rejects', async () => {
         const semaphore = new FairSemaphore(1);

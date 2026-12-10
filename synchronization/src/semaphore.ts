@@ -11,6 +11,10 @@ export class Semaphore {
         }
     }
 
+    get value(): number {
+        return this._value;
+    }
+
     get closed(): boolean {
         return this._cond.closed;
     }
@@ -125,7 +129,7 @@ export class Mutex {
     }
 
     unlock(): void {
-        if ((this._semaphore as any)._value > 0) {
+        if (this._semaphore.value > 0) {
             throw new RangeError(`Calling unlock() without a previous lock() is not allowed`);
         }
 
@@ -140,6 +144,10 @@ export class FairSemaphore {
         if (!Number.isSafeInteger(_value) || _value < 0) {
             throw new RangeError('Initial semaphore count must be a non-negative safe integer');
         }
+    }
+
+    get value(): number {
+        return this._value;
     }
 
     get closed(): boolean {
@@ -256,7 +264,7 @@ export class FairMutex {
     }
 
     unlock(): void {
-        if ((this._semaphore as any)._value > 0) {
+        if (this._semaphore.value > 0) {
             throw new RangeError(`Calling unlock() without a previous lock() is not allowed`);
         }
 
