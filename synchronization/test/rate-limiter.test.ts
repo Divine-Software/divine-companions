@@ -57,7 +57,7 @@ describe('RateLimiter', () => {
         expect(a2.take()).toBeDefined();
         expect(a.waitingTime).toBe(5);
         expect(a.take()).toBeUndefined();
-        expect(limiter.limit('a', 3).waitingTime).toBe(Infinity);
+        expect(() => limiter.limit('a', 3)).toThrow(RangeError);
         expect(limiter.limit('b', 2).take()).toBeDefined();
         clock.now = 5;
         expect(a.take()).toBeDefined();

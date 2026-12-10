@@ -189,8 +189,8 @@ export class RateLimiter<K = string> {
      * @param  key           The key whose quota the handle uses.
      * @param  cost          Units consumed by each successful charge. Defaults to one.
      * @throws {unknown}     The close reason if the limiter is closed.
-     * @throws {RangeError}  If cost is not a positive safe integer.
-     * @returns              A handle bound to the key and cost. A cost above any rule's limit can never be charged.
+     * @throws {RangeError}  If cost is not a positive safe integer, or exceeds the limit of any rule.
+     * @returns              A handle bound to the key and cost.
      */
     limit(key: K, cost = 1): RateLimit<K> {
         this.throwIfClosed();
@@ -258,14 +258,15 @@ class RateLimit<K> {
     constructor(private _state: State<K>, private _key: K, private _cost: number) {
         if (!Number.isSafeInteger(_cost) || _cost < 1) {
             throw new RangeError('Charge cost must be a positive safe integer');
+        } else if (_state.rules.some((rule) => _cost > rule.limit)) {
+            throw new RangeError('Charge cost must not exceed the limit of any rule');
         }
     }
 
     /**
      * Estimated milliseconds until a charge can be taken, assuming no further charges or refunds.
      *
-     * `0` means a charge can be taken now; `Infinity` means the limiter is closed or the cost exceeds a rule's limit.
-     * Checking does not reserve quota.
+     * `0` means a charge can be taken now; `Infinity` means the limiter is closed. Checking does not reserve quota.
      */
     get waitingTime(): number {
         if (this._state.condition.closed) {
@@ -314,7 +315,7 @@ class RateLimit<K> {
      *                       closed while waiting. These errors reject the promise.
      * @throws {RangeError}  If the timeout is negative or `NaN`.
      * @returns              A promise that resolves to a refund function if charged, or to `undefined` if the wait
-     *                       times out without a charge or the cost exceeds a rule's limit.
+     *                       times out without a charge.
      */
     async wait(options?: number | WaitOptions): Promise<RateLimitRefund | undefined> {
         this._state.condition.throwIfClosed();
@@ -337,7 +338,7 @@ class RateLimit<K> {
 
             if (delay === 0) {
                 return this._take(tsNow);
-            } else if (delay === Infinity || tsNow >= expires) {
+            } else if (tsNow >= expires) {
                 return undefined;
             }
 
@@ -363,9 +364,7 @@ class RateLimit<K> {
         const { rules, entries, capacity } = this._state;
         const entry = entries.get(this._key);
 
-        if (rules.some(rule => this._cost > rule.limit)) {
-            return Infinity;
-        } else if (entry) {
+        if (entry) {
             return waitingTime(entry, rules, now, this._cost);
         } else if (entries.size < capacity) {
             return 0;

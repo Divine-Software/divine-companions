@@ -97,7 +97,7 @@ retain(keep): number;
 ```
 
 Keeps only the queued items for which `keep` returns `true`, preserving their order within each flow. Flows
-left empty are removed and rejoin the round when they get new items.
+left empty are removed and rejoin the round when they get new items. If `keep` throws, the queue is unchanged.
 
 #### Parameters
 

@@ -32,8 +32,7 @@ get waitingTime(): number;
 
 Estimated milliseconds until a charge can be taken, assuming no further charges or refunds.
 
-`0` means a charge can be taken now; `Infinity` means the limiter is closed or the cost exceeds a rule's limit.
-Checking does not reserve quota.
+`0` means a charge can be taken now; `Infinity` means the limiter is closed. Checking does not reserve quota.
 
 ## Methods
 
@@ -97,7 +96,7 @@ Waiting does not reserve quota or guarantee first-in, first-out ordering.
 `Promise`\<[`RateLimitRefund`](../type-aliases/RateLimitRefund.md) \| `undefined`\>
 
 A promise that resolves to a refund function if charged, or to `undefined` if the wait
-                      times out without a charge or the cost exceeds a rule's limit.
+                      times out without a charge.
 
 #### Throws
 

@@ -116,7 +116,7 @@ export class DRRQueue<T> implements NonBlockingQueue<T, DRRData<T>> {
 
     /**
      * Keeps only the queued items for which `keep` returns `true`, preserving their order within each flow. Flows
-     * left empty are removed and rejoin the round when they get new items.
+     * left empty are removed and rejoin the round when they get new items. If `keep` throws, the queue is unchanged.
      *
      * @param  keep  Returns `true` to keep an item and `false` to remove it.
      * @returns      The number of removed items.
@@ -124,8 +124,14 @@ export class DRRQueue<T> implements NonBlockingQueue<T, DRRData<T>> {
     retain(keep: (data: T) => boolean): number {
         const length = this._length;
 
-        for (const flow of Object.values(this._flows)) {
-            this._length -= flow.queue.retain((item) => keep(item.data));
+        // Evaluate the predicate for every flow before mutating anything
+        const kept = Object.values(this._flows).map((flow) =>
+            [flow, flow.queue.toArray().filter((item) => keep(item.data))] as const);
+
+        for (const [flow, items] of kept) {
+            this._length -= flow.queue.length - items.length;
+            flow.queue.clear();
+            items.forEach((item) => flow.queue.push(item));
             this._deactivateIfEmpty(flow);
         }
 

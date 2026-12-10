@@ -106,6 +106,19 @@ describe('DRRQueue.retain', () => {
         expect([q.shift(), q.shift(), q.shift(), q.shift()]).toEqual([3, 5, 6, undefined]);
         expect(q.length).toBe(0);
     });
+
+    it('leaves the queue unchanged if the predicate throws', () => {
+        const q = new DRRQueue<number>();
+        q.push({ id: 'a', data: 1, size: 1 });
+        q.push({ id: 'a', data: 2, size: 1 });
+        q.push({ id: 'b', data: 3, size: 1 });
+
+        // Flow 'a' is fully evaluated (and would be emptied) before flow 'b' throws
+        expect(() => q.retain((data) => { if (data === 3) throw new Error('boom'); return false; })).toThrow('boom');
+
+        expect(q.length).toBe(3);
+        expect([q.shift(), q.shift(), q.shift(), q.shift()]).toEqual([1, 3, 2, undefined]);
+    });
 });
 
 describe('DRRQueue deficit', () => {

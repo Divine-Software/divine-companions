@@ -143,14 +143,14 @@ Creates a reusable handle without consuming quota or tracking the key. Handles f
 
 [`RateLimit`](RateLimit.md)\<`K`\>
 
-A handle bound to the key and cost. A cost above any rule's limit can never be charged.
+A handle bound to the key and cost.
 
 #### Throws
 
 | Type | Description |
 | ------ | ------ |
 | `unknown` | The close reason if the limiter is closed. |
-| `RangeError` | If cost is not a positive safe integer. |
+| `RangeError` | If cost is not a positive safe integer, or exceeds the limit of any rule. |
 
 ***
 
