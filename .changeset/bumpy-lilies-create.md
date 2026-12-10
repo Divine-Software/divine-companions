@@ -2,4 +2,4 @@
 "@divine/synchronization": patch
 ---
 
-DRRQueue now rejects invalid quantums.
+`DRRQueue` requires a positive finite quantum size and throws a `RangeError` otherwise.

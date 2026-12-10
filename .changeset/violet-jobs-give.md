@@ -2,4 +2,4 @@
 "@divine/synchronization": patch
 ---
 
-Protect Barrier against misuse.
+`Barrier` requires a positive safe-integer party count and rejects excess concurrent callers with a `RangeError`.

@@ -2,4 +2,4 @@
 "@divine/synchronization": patch
 ---
 
-DRRQueue: reject item sizes of zero or less.
+`DRRQueue` rejects non-positive or non-finite item sizes with a `RangeError`.
