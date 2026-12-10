@@ -25,21 +25,29 @@ export abstract class BlockingQueue<T, W> implements NonBlockingQueue<T, W>{
     protected abstract _notifyWriter(): void;
     protected abstract _closeWriters(reason: unknown): void;
 
+    /** The number of buffered items. */
     get length(): number {
         return this._queue.length;
     }
 
+    /** Whether the queue has been closed to writes. Buffered items may still be read. */
     get closed(): boolean {
         return this._closed !== undefined;
     }
 
+    /** Throws the close reason if the queue has been closed, even if it still contains items. */
     throwIfClosed(): void {
         if (this.closed) {
             throw this._closed;
         }
     }
 
-    /** Stops all writes. Remaining items can still be read; readers get `reason` once the queue is empty. */
+    /**
+     * Stops all writes and rejects blocked writers. Remaining items can still be read; once the queue is empty,
+     * reads fail with the close reason.
+     *
+     * @param reason  The close reason. Defaults to an `InvalidStateError` DOM exception.
+     */
     close(reason: unknown = new DOMException(`${this.constructor.name} is closed`, 'InvalidStateError')): void {
         if (this.closed) {
             return;
@@ -50,18 +58,30 @@ export abstract class BlockingQueue<T, W> implements NonBlockingQueue<T, W>{
         this._closeWriters(reason);
     }
 
+    /** Closes the queue with the default close reason. */
     [Symbol_dispose](): void {
         this.close();
     }
 
+    /** Whether there are no buffered items. */
     isEmpty(): boolean {
         return this.length === 0;
     }
 
+    /** Whether the queue is at capacity. */
     isFull(): boolean {
         return this.length >= this._capacity;
     }
 
+    /**
+     * Adds an item without waiting for space.
+     *
+     * @param  data          The item to enqueue, including its scheduling metadata for a {@link FairQueue}.
+     * @throws {unknown}     The close reason if closed.
+     * @throws {RangeError}  If the queue is full or a fair queue item has an invalid size.
+     * @throws {TypeError}   If the payload is `undefined` or a fair queue item has a non-string flow ID.
+     * @returns              The new number of buffered items.
+     */
     push(data: W): number {
         this.throwIfClosed();
 
@@ -77,7 +97,23 @@ export abstract class BlockingQueue<T, W> implements NonBlockingQueue<T, W>{
         return result;
     }
 
+    /**
+     * Adds an item, waiting for space without a timeout if necessary.
+     *
+     * @param  data       The item to enqueue, including its scheduling metadata for a {@link FairQueue}.
+     * @param  options    An optional abort signal.
+     * @throws {unknown}  Rejects with the close reason, abort reason, or an item validation error.
+     * @returns           The new number of buffered items.
+     */
     pushOrWait(data: W, options?: UntimedWaitOptions): Promise<number>;
+    /**
+     * Adds an item, waiting for space up to the optional timeout.
+     *
+     * @param  data       The item to enqueue, including its scheduling metadata for a {@link FairQueue}.
+     * @param  timeout    Milliseconds to wait, or options for timeout and cancellation.
+     * @throws {unknown}  Rejects with the close reason, abort reason, or an item validation error.
+     * @returns           The new number of buffered items, or `undefined` if the wait timed out before enqueueing.
+     */
     pushOrWait(data: W, timeout: number | WaitOptions | undefined): Promise<number | undefined>;
     async pushOrWait(data: W, timeout?: number | WaitOptions): Promise<number | undefined> {
         this.throwIfClosed();
@@ -94,6 +130,12 @@ export abstract class BlockingQueue<T, W> implements NonBlockingQueue<T, W>{
         return this.push(data);
     }
 
+    /**
+     * Removes the next item without waiting, even if the queue has been closed.
+     *
+     * @throws {unknown}  The close reason if the queue is both closed and empty.
+     * @returns           The next item, or `undefined` if the queue is open and empty.
+     */
     shift(): T | undefined {
         // Always call this._queue.shift for fairness
         const result = this._queue.shift();
@@ -107,7 +149,21 @@ export abstract class BlockingQueue<T, W> implements NonBlockingQueue<T, W>{
         return result;
     }
 
+    /**
+     * Removes the next item, waiting without a timeout if the queue is empty.
+     *
+     * @param  options    An optional abort signal.
+     * @throws {unknown}  Rejects with the close reason if closed and empty, or with the abort reason.
+     * @returns           The next item.
+     */
     shiftOrWait(options?: UntimedWaitOptions): Promise<T>;
+    /**
+     * Removes the next item, waiting up to the optional timeout if the queue is empty.
+     *
+     * @param  timeout    Milliseconds to wait, or options for timeout and cancellation.
+     * @throws {unknown}  Rejects with the close reason if closed and empty, or with the abort reason.
+     * @returns           The next item, or `undefined` on timeout.
+     */
     shiftOrWait(timeout: number | WaitOptions | undefined): Promise<T | undefined>;
     async shiftOrWait(timeout?: number | WaitOptions): Promise<T | undefined> {
         const { signal, expires } = deadline(timeout);
@@ -123,8 +179,8 @@ export abstract class BlockingQueue<T, W> implements NonBlockingQueue<T, W>{
     }
 
     /**
-     * Keeps only the queued items for which `keep` returns `true`, preserving their order. Wakes one blocked writer
-     * per removed item. Also works on a closed queue.
+     * Keeps only the queued items for which `keep` returns `true`, preserving FIFO order within the queue or flow.
+     * Wakes one blocked writer per removed item if enough writers are waiting. Also works on a closed queue.
      *
      * @param  keep  Returns `true` to keep an item and `false` to remove it.
      * @returns      The number of removed items.

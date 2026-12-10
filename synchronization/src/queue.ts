@@ -2,9 +2,33 @@ import { Condition, FairCondition, type WaitOptions } from './condition';
 import { type DRRData, DRRQueue } from './drr-queue';
 import { BlockingQueue, Deque } from './private/queue';
 
+/**
+ * A first-in, first-out queue with optional capacity and asynchronous reads and writes.
+ *
+ * Use `pushOrWait` to apply backpressure when the queue is full, and `shiftOrWait` to wait for an item.
+ * Closing the queue stops writes but leaves buffered items available to readers.
+ *
+ * @template T  The type of the queued items. Items cannot be `undefined`.
+ *
+ * @example
+ * ```ts
+ * import { Queue } from '@divine/synchronization';
+ *
+ * const queue = new Queue<string>(1);
+ * queue.push('first');
+ * const pending = queue.pushOrWait('second');
+ * console.log(queue.shift()); // first
+ * await pending;
+ * console.log(await queue.shiftOrWait()); // second
+ * ```
+ */
 export class Queue<T> extends BlockingQueue<T, T> {
     private _writeCondition = new Condition();
 
+    /**
+     * @param  capacity      The maximum number of buffered items. Defaults to `Number.MAX_SAFE_INTEGER`.
+     * @throws {RangeError}  If the capacity is not a positive safe integer.
+     */
     constructor(capacity?: number) {
         super(new Deque(), capacity);
     }
@@ -22,9 +46,36 @@ export class Queue<T> extends BlockingQueue<T, T> {
     }
 }
 
+/**
+ * A queue, optionally bounded, that schedules items by flow using deficit round robin.
+ *
+ * Writers supply {@link DRRData} with a flow ID and item size. Readers receive only the payload. Items keep
+ * their order within a flow; capacity counts items across all flows, not their sizes. Blocked writers are
+ * notified round-robin across flows, but a notification does not reserve a slot.
+ *
+ * @template T  The type of the queued payloads. Payloads cannot be `undefined`.
+ *
+ * @example
+ * ```ts
+ * import { FairQueue } from '@divine/synchronization';
+ *
+ * const queue = new FairQueue<string>(8);
+ * queue.push({ id: 'a', data: 'a1', size: 1 });
+ * queue.push({ id: 'a', data: 'a2', size: 1 });
+ * queue.push({ id: 'b', data: 'b1', size: 1 });
+ * console.log(queue.shift(), queue.shift(), queue.shift()); // a1 b1 a2
+ * ```
+ *
+ * @see M. Shreedhar and George Varghese,
+ *      [Efficient Fair Queuing Using Deficit Round-Robin](http://www.ecs.umass.edu/ece/wolf/courses/ECE697J/papers/DRR.pdf).
+ */
 export class FairQueue<T> extends BlockingQueue<T, DRRData<T>> {
     private _writeCondition = new FairCondition();
 
+    /**
+     * @param  capacity      The maximum number of buffered items. Defaults to `Number.MAX_SAFE_INTEGER`.
+     * @throws {RangeError}  If the capacity is not a positive safe integer.
+     */
     constructor(capacity?: number) {
         super(new DRRQueue<T>(), capacity);
     }

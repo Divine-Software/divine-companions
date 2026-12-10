@@ -36,6 +36,10 @@ but never a timeout.
 Closing a queue stops all writes and rejects blocked writers, but the remaining items can still be read. Readers get
 the close reason only once the queue is empty.
 
+Queues, `DRRQueue` and PubSubs also have `retain(keep)`, which keeps only the buffered items for which `keep`
+returns `true` and returns the number removed. Freed capacity wakes blocked writers or publishers. A PubSub filters
+each subscriber's buffer; messages already delivered cannot be recalled.
+
 Closing a PubSub stops publishing and rejects blocked publishers with the close reason. Existing subscribers drain
 their queued messages, then their async iterators complete normally. Subscribing to an already closed PubSub rejects
 the first `next()` call with the close reason rather than throwing synchronously. Aborting a subscription rejects the
@@ -63,7 +67,7 @@ disposing one unsubscribes it.
 
 This section lists the synchronization primitives provided by this library.
 
-### `DDRQueue`
+### `DRRQueue`
 
 Although not really a classical primitive, it's a fair queue based on the paper [Efficient Fair Queuing Using Deficit
 Round-Robin](http://www.ecs.umass.edu/ece/wolf/courses/ECE697J/papers/DRR.pdf). It's more or less just a *TypeScript*
@@ -106,3 +110,34 @@ Semaphores](http://greenteapress.com/wp/semaphores/) by Allen B. Downey. There a
 
 `Barrier` and `ReadWriteLock` can be closed, but do not support `AbortSignal` cancellation. `Lightswitch` shares its
 semaphore with its caller; close that semaphore to reject its pending and future `lock()` calls.
+
+### `KeyedPool`
+
+Shares one closable value, such as a `Mutex`, among overlapping callbacks that use the same key. The value is created
+on demand and closed when the last callback using it settles, so idle keys cost nothing:
+
+```ts
+const locks = new KeyedPool((_accountId: string) => new Mutex());
+
+await locks.with(accountId, (mutex) => mutex.protect(() => updateAccount(accountId)));
+```
+
+### `RateLimiter`
+
+A per-key [token bucket](https://en.wikipedia.org/wiki/Token_bucket) rate limiter. Every rule applies to every key, and a
+charge consumes quota from all of a key's buckets or none of them, so burst and sustained limits can be combined.
+Charges can be weighted, waited for (with a timeout or `AbortSignal`) and refunded:
+
+```ts
+const limiter = new RateLimiter([
+    { limit: 10, period: 1_000  },  // Bursts of up to 10 per second
+    { limit: 60, period: 60_000 },  // ... but at most 60 per minute
+]);
+
+if (!limiter.limit(clientId).take()) {
+    throw new Error('Too many requests');
+}
+```
+
+The number of tracked keys can be capped, and fully refilled keys are reclaimed automatically. `retain()` passes each
+key and the milliseconds until it is fully refilled, for custom cleanup. Quota is local to the limiter instance.

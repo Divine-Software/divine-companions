@@ -7,12 +7,41 @@ class Flow<T> {
     constructor(readonly id: string) {}
 }
 
+/**
+ * A payload and its deficit round-robin scheduling metadata.
+ *
+ * @template T  The payload type.
+ */
 export interface DRRData<T> {
+    /** The flow ID. Items in the same flow are consumed in arrival order. */
     id:   string;
+    /** The payload returned by readers. Cannot be `undefined`. */
     data: T;
+    /** The positive finite cost of the item, in the same units as the scheduling quantum. */
     size: number;
 }
 
+/**
+ * A non-blocking deficit round-robin queue.
+ *
+ * Active flows receive a fixed quantum on each turn and use it to pay for items in arrival order. Unused credit
+ * carries over while a flow remains active, so items larger than the quantum are still served.
+ *
+ * @template T  The type of the queued payloads.
+ *
+ * @example
+ * ```ts
+ * import { DRRQueue } from '@divine/synchronization';
+ *
+ * const queue = new DRRQueue<string>(2);
+ * queue.push({ id: 'a', data: 'large', size: 3 });
+ * queue.push({ id: 'b', data: 'small', size: 1 });
+ * console.log(queue.shift(), queue.shift()); // small large
+ * ```
+ *
+ * @see M. Shreedhar and George Varghese,
+ *      [Efficient Fair Queuing Using Deficit Round-Robin](http://www.ecs.umass.edu/ece/wolf/courses/ECE697J/papers/DRR.pdf).
+ */
 export class DRRQueue<T> implements NonBlockingQueue<T, DRRData<T>> {
     private _activeFlow:  Flow<T> | undefined;
     private _activeList:  Deque<Flow<T>>;
@@ -20,6 +49,10 @@ export class DRRQueue<T> implements NonBlockingQueue<T, DRRData<T>> {
     private _length:      number;
     private _flows:       { [id: string]: Flow<T> };
 
+    /**
+     * @param  quantumSize   Credit added to a flow's deficit on each turn. Defaults to `1`.
+     * @throws {RangeError}  If the quantum is not a positive finite number.
+     */
     constructor(quantumSize?: number) {
         this._activeFlow  = undefined;
         this._activeList  = new Deque();
@@ -32,10 +65,19 @@ export class DRRQueue<T> implements NonBlockingQueue<T, DRRData<T>> {
         }
     }
 
+    /** The total number of buffered items across all flows. */
     get length(): number {
         return this._length;
     }
 
+    /**
+     * Adds an item to the tail of its flow.
+     *
+     * @param  _data         The payload and its scheduling metadata.
+     * @throws {TypeError}   If the flow ID is not a string or the payload is `undefined`.
+     * @throws {RangeError}  If the item size is not a positive finite number.
+     * @returns              The new total number of buffered items.
+     */
     push(_data: DRRData<T>): number {
         const { id, data, size } = _data;
 
@@ -58,6 +100,7 @@ export class DRRQueue<T> implements NonBlockingQueue<T, DRRData<T>> {
         return ++this._length;
     }
 
+    /** Removes the next scheduled item and returns its payload, or `undefined` if the queue is empty. */
     shift(): T | undefined {
         let result = this._activeFlow && this._processActiveFlow();
 

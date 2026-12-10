@@ -114,6 +114,9 @@ function waitingTime(entry: Entry, rules: ReadonlyArray<RateLimitRule>, now: num
  *     return true;
  * }
  * ```
+ *
+ * @see [Token bucket](https://en.wikipedia.org/wiki/Token_bucket) on Wikipedia. Internally, quota is tracked as debt
+ *      rather than tokens, as in the equivalent [leaky bucket as a meter](https://en.wikipedia.org/wiki/Leaky_bucket#As_a_meter).
  */
 export class RateLimiter<K = string> {
     private _state: State<K>;

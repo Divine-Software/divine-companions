@@ -16,7 +16,7 @@
     "queue",
     "blocking queue",
     "fair queue",
-    "ddr-queue",
+    "drr-queue",
     "deficit round-robin",
     "semaphore",
     "fair semaphore",
@@ -28,7 +28,10 @@
     "publish",
     "subscribe",
     "lightswitch",
-    "read-write lock"
+    "read-write lock",
+    "keyed pool",
+    "rate limiter",
+    "token bucket"
   ],
   "main": "build/src/index.js",
   "types": "build/src/index.d.ts",
