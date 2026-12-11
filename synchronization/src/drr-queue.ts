@@ -1,21 +1,23 @@
+import { getOrInsert } from './private/utils';
 import { Deque, type NonBlockingQueue } from './private/queue';
 
 /** @internal */
-class Flow<T> {
+class Flow<T, F> {
     queue   = new Deque<{ data: T, size: number}>();
     deficit = 0;
 
-    constructor(readonly id: string) {}
+    constructor(readonly id: F) {}
 }
 
 /**
  * A payload and its deficit round-robin scheduling metadata.
  *
  * @template T  The payload type.
+ * @template F  The flow ID type. Defaults to `string`.
  */
-export interface DRRData<T> {
+export interface DRRData<T, F = string> {
     /** The flow ID. Items in the same flow are consumed in arrival order. */
-    id:   string;
+    id:   F;
     /** The payload returned by readers. Cannot be `undefined`. */
     data: T;
     /** The positive finite cost of the item, in the same units as the scheduling quantum. */
@@ -29,6 +31,7 @@ export interface DRRData<T> {
  * carries over while a flow remains active, so items larger than the quantum are still served.
  *
  * @template T  The type of the queued payloads.
+ * @template F  The type of the flow IDs. Defaults to `string`.
  *
  * @example
  * ```ts
@@ -43,12 +46,12 @@ export interface DRRData<T> {
  * @see M. Shreedhar and George Varghese,
  *      [Efficient Fair Queuing Using Deficit Round-Robin](http://www.ecs.umass.edu/ece/wolf/courses/ECE697J/papers/DRR.pdf).
  */
-export class DRRQueue<T> implements NonBlockingQueue<T, DRRData<T>> {
-    private _activeFlow:  Flow<T> | undefined;
-    private _activeList:  Deque<Flow<T>>;
+export class DRRQueue<T, F = string> implements NonBlockingQueue<T, DRRData<T, F>> {
+    private _activeFlow:  Flow<T, F> | undefined;
+    private _activeList:  Deque<Flow<T, F>>;
     private _quantumSize: number;
     private _length:      number;
-    private _flows:       { [id: string]: Flow<T> };
+    private _flows:       Map<F, Flow<T, F>>;
 
     /**
      * @param  quantumSize   Credit added to a flow's deficit on each turn. Defaults to `1`.
@@ -59,7 +62,7 @@ export class DRRQueue<T> implements NonBlockingQueue<T, DRRData<T>> {
         this._activeList  = new Deque();
         this._quantumSize = quantumSize !== undefined ? quantumSize : 1;
         this._length      = 0;
-        this._flows       = Object.create(null);
+        this._flows       = new Map();
 
         if (!Number.isFinite(this._quantumSize) || this._quantumSize <= 0) {
             throw new RangeError('Quantum size must be a positive finite number');
@@ -75,22 +78,20 @@ export class DRRQueue<T> implements NonBlockingQueue<T, DRRData<T>> {
      * Adds an item to the tail of its flow.
      *
      * @param  _data         The payload and its scheduling metadata.
-     * @throws {TypeError}   If the flow ID is not a string or the payload is `undefined`.
+     * @throws {TypeError}   If the payload is `undefined`.
      * @throws {RangeError}  If the item size is not a positive finite number.
      * @returns              The new total number of buffered items.
      */
-    push(_data: DRRData<T>): number {
+    push(_data: DRRData<T, F>): number {
         const { id, data, size } = _data;
 
-        if (typeof id !== 'string') {
-            throw new TypeError(`Flow ID must be a string; got ${typeof id}`);
-        } else if (data === undefined) {
+        if (data === undefined) {
             throw new TypeError(`Queue cannot contain 'undefined' elements`);
         } else if (typeof size !== 'number' || !isFinite(size) || size <= 0) {
             throw new RangeError(`The size must be a positive finite number`);
         }
 
-        const flow  = this._flows[id] ??= new Flow(id);
+        const flow  = getOrInsert(this._flows, id, () => new Flow(id));
         const count = flow.queue.push({ data: data, size: size });
 
         // If the flow is transitioning from 'no data' to 'some data' then push the flow into the active list
@@ -125,7 +126,7 @@ export class DRRQueue<T> implements NonBlockingQueue<T, DRRData<T>> {
         const length = this._length;
 
         // Evaluate the predicate for every flow before mutating anything
-        const kept = Object.values(this._flows).map((flow) =>
+        const kept = [...this._flows.values()].map((flow) =>
             [flow, flow.queue.toArray().filter((item) => keep(item.data))] as const);
 
         for (const [flow, items] of kept) {
@@ -140,9 +141,9 @@ export class DRRQueue<T> implements NonBlockingQueue<T, DRRData<T>> {
         return length - this._length;
     }
 
-    private _deactivateIfEmpty(flow: Flow<T>): void {
+    private _deactivateIfEmpty(flow: Flow<T, F>): void {
         if (flow.queue.isEmpty()) {
-            delete this._flows[flow.id];
+            this._flows.delete(flow.id);
 
             if (this._activeFlow === flow) {
                 this._activeFlow = undefined;

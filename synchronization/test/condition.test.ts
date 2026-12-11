@@ -296,9 +296,17 @@ describe('FairCondition', () => {
         expect(order).toEqual(['a', 'c', 'b']);
     });
 
-    it('rejects a non-string flow ID', async () => {
-        const result = new FairCondition().wait(1 as any, 100);
-        await expect(result).rejects.toThrow(TypeError);
-        await expect(result).rejects.toThrow(`Flow ID must be a string; got number`);
+    it('supports non-string flow IDs', async () => {
+        const cond = new FairCondition<number>();
+        const order: string[] = [];
+        const waiters = [
+            cond.wait(1).then(() => order.push('1a')),
+            cond.wait(1).then(() => order.push('1b')),
+            cond.wait(2).then(() => order.push('2a')),
+        ];
+
+        cond.notifyAll();
+        await Promise.all(waiters);
+        expect(order).toEqual(['1a', '2a', '1b']);
     });
 });

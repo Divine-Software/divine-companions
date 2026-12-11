@@ -1,4 +1,4 @@
-# Class: DRRQueue\<T\>
+# Class: DRRQueue\<T, F\>
 
 A non-blocking deficit round-robin queue.
 
@@ -23,15 +23,16 @@ M. Shreedhar and George Varghese,
 
 ## Type Parameters
 
-| Type Parameter | Description |
-| ------ | ------ |
-| <a id="type-parameter-t"></a> `T` | The type of the queued payloads. |
+| Type Parameter | Default type | Description |
+| ------ | ------ | ------ |
+| <a id="type-parameter-t"></a> `T` | - | The type of the queued payloads. |
+| <a id="type-parameter-f"></a> `F` | `string` | The type of the flow IDs. Defaults to `string`. |
 
 ## Constructors
 
 ### Constructor
 
-> **new DRRQueue**\<`T`\>(`quantumSize?`): `DRRQueue`\<`T`\>
+> **new DRRQueue**\<`T`, `F`\>(`quantumSize?`): `DRRQueue`\<`T`, `F`\>
 
 #### Parameters
 
@@ -67,7 +68,7 @@ Adds an item to the tail of its flow.
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `_data` | [`DRRData`](../interfaces/DRRData.md)\<`T`\> | The payload and its scheduling metadata. |
+| `_data` | [`DRRData`](../interfaces/DRRData.md)\<`T`, `F`\> | The payload and its scheduling metadata. |
 
 #### Returns
 
@@ -77,7 +78,7 @@ The new total number of buffered items.
 
 | Type | Description |
 | ------ | ------ |
-| `TypeError` | If the flow ID is not a string or the payload is `undefined`. |
+| `TypeError` | If the payload is `undefined`. |
 | `RangeError` | If the item size is not a positive finite number. |
 
 ***

@@ -1,4 +1,4 @@
-# Class: FairSignal\<T\>
+# Class: FairSignal\<T, F\>
 
 Like [Signal](Signal.md), but selects pending waiters round-robin across active flows, in arrival order within a flow.
 
@@ -20,15 +20,16 @@ console.log(await a1, await b1, await a2); // first second third
 
 ## Type Parameters
 
-| Type Parameter | Description |
-| ------ | ------ |
-| <a id="type-parameter-t"></a> `T` | The type of the values sent. A notification cannot send `undefined`. |
+| Type Parameter | Default type | Description |
+| ------ | ------ | ------ |
+| <a id="type-parameter-t"></a> `T` | - | The type of the values sent. A notification cannot send `undefined`. |
+| <a id="type-parameter-f"></a> `F` | `string` | The type of the flow IDs. Defaults to `string`. |
 
 ## Constructors
 
 ### Constructor
 
-> **new FairSignal**\<`T`\>(`initial?`): `FairSignal`\<`T`\>
+> **new FairSignal**\<`T`, `F`\>(`initial?`): `FairSignal`\<`T`, `F`\>
 
 #### Parameters
 
@@ -148,7 +149,7 @@ Waits for a future notification without a timeout.
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `id` | `string` | The flow ID used to schedule this waiter. |
+| `id` | `F` | The flow ID used to schedule this waiter. |
 | `options?` | [`UntimedWaitOptions`](../interfaces/UntimedWaitOptions.md) | An optional abort signal. |
 
 ##### Returns
@@ -159,7 +160,6 @@ The value sent by the notification.
 
 | Type | Description |
 | ------ | ------ |
-| `TypeError` | Rejects if `id` is not a string. |
 | `unknown` | Rejects with the close reason or the abort reason. |
 
 #### Call Signature
@@ -172,7 +172,7 @@ Waits for a future notification, with an optional timeout.
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `id` | `string` | The flow ID used to schedule this waiter. |
+| `id` | `F` | The flow ID used to schedule this waiter. |
 | `timeout` | `number` \| [`WaitOptions`](../interfaces/WaitOptions.md) \| `undefined` | Milliseconds to wait, or options for timeout and cancellation. |
 
 ##### Returns
@@ -183,5 +183,4 @@ The value sent by the notification, or `undefined` on timeout.
 
 | Type | Description |
 | ------ | ------ |
-| `TypeError` | Rejects if `id` is not a string. |
 | `unknown` | Rejects with the close reason or the abort reason. |

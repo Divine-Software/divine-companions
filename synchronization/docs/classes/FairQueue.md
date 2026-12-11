@@ -1,4 +1,4 @@
-# Class: FairQueue\<T\>
+# Class: FairQueue\<T, F\>
 
 A queue, optionally bounded, that schedules items by flow using deficit round robin.
 
@@ -25,15 +25,16 @@ M. Shreedhar and George Varghese,
 
 ## Type Parameters
 
-| Type Parameter | Description |
-| ------ | ------ |
-| <a id="type-parameter-t"></a> `T` | The type of the queued payloads. Payloads cannot be `undefined`. |
+| Type Parameter | Default type | Description |
+| ------ | ------ | ------ |
+| <a id="type-parameter-t"></a> `T` | - | The type of the queued payloads. Payloads cannot be `undefined`. |
+| <a id="type-parameter-f"></a> `F` | `string` | The type of the flow IDs. Defaults to `string`. |
 
 ## Constructors
 
 ### Constructor
 
-> **new FairQueue**\<`T`\>(`capacity?`): `FairQueue`\<`T`\>
+> **new FairQueue**\<`T`, `F`\>(`capacity?`): `FairQueue`\<`T`, `F`\>
 
 #### Parameters
 

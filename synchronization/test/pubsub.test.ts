@@ -175,6 +175,7 @@ function testPubSubCloseAndCancellation<W>(
         subscribe(filter?: ((data: string) => boolean) | number | WaitOptions, timeout?: number | WaitOptions): AsyncGenerator<string | undefined, void>;
         publish(data: W): number;
         publishOrWait(data: W, options?: number | WaitOptions): Promise<number>;
+        throwIfClosed(): void;
     },
     newValue: (data: string) => W,
 ) {
@@ -200,6 +201,8 @@ function testPubSubCloseAndCancellation<W>(
 
         expect(() => ps.publish(newValue('message'))).toThrow(reason);
         await expect(ps.publishOrWait(newValue('message'))).rejects.toBe(reason);
+        ps.close(new Error('ignored second close'));
+        expect(() => ps.throwIfClosed()).toThrow(reason);
         const sub = ps.subscribe();
         await new Promise<void>((resolve) => setImmediate(resolve));
         await expect(sub.next()).rejects.toBe(reason);
@@ -360,6 +363,12 @@ describe('PubSub', () => {
     testSubscriptionCleanup(() => new PubSub<string>(1), (data) => data);
     testPubSubCloseAndCancellation((capacity) => new PubSub<string>(capacity), (data) => data);
     testPubSubRetain((capacity) => new PubSub<string>(capacity), (data) => data);
+
+    it('rejects invalid capacities', () => {
+        for (const capacity of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+            expect(() => new PubSub<string>(capacity)).toThrow(RangeError);
+        }
+    });
 
     it('accepts an explicit undefined timeout with a filter', async () => {
         const ps = new PubSub<string>();

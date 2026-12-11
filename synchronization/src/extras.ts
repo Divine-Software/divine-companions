@@ -1,5 +1,5 @@
 import { Semaphore } from './semaphore'
-import { createDisposable, Symbol_dispose } from './private/disposable'
+import { createDisposable, Symbol_dispose } from './private/utils';
 
 /**
  * Brings a fixed number of asynchronous participants together at a reusable rendezvous.

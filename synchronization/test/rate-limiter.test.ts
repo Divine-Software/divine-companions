@@ -235,6 +235,22 @@ describe('RateLimiter', () => {
         expect(() => limiter.retain(() => false)).toThrow('RateLimiter is closed');
         expect(a.waitingTime).toBe(Infinity);
         expect(a.remaining).toBe(0);
+        expect(limiter.closed).toBe(true);
         expect(() => limiter.limit('b')).toThrow('RateLimiter is closed');
+    });
+
+    it('validates rules, capacity, cost, and timeout', async () => {
+        expect(() => new RateLimiter([])).toThrow(RangeError);
+        expect(() => new RateLimiter({ limit: 0, period: 10 })).toThrow(RangeError);
+        expect(() => new RateLimiter({ limit: 1, period: 0 })).toThrow(RangeError);
+        expect(() => new RateLimiter({ limit: Number.MAX_SAFE_INTEGER, period: 2 })).toThrow(RangeError);
+        expect(() => new RateLimiter({ limit: 1, period: 10 }, 0)).toThrow(RangeError);
+
+        using limiter = new RateLimiter({ limit: 2, period: 10 });
+        expect(limiter.closed).toBe(false);
+        expect(() => limiter.limit('a', 0)).toThrow(RangeError);
+        expect(() => limiter.limit('a', 1.5)).toThrow(RangeError);
+        await expect(limiter.limit('a').wait(-1)).rejects.toThrow(RangeError);
+        await expect(limiter.limit('a').wait(Number.NaN)).rejects.toThrow(RangeError);
     });
 });

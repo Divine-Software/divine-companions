@@ -1,4 +1,4 @@
-# Class: FairCondition
+# Class: FairCondition\<F\>
 
 Like [Condition](Condition.md), but selects pending waiters round-robin across active flows, in arrival order within a flow.
 
@@ -20,11 +20,17 @@ await Promise.all(waiters);
 console.log(woken); // ['a1', 'b1', 'a2']: flow b is not stuck behind flow a
 ```
 
+## Type Parameters
+
+| Type Parameter | Default type | Description |
+| ------ | ------ | ------ |
+| <a id="type-parameter-f"></a> `F` | `string` | The type of the flow IDs. Defaults to `string`. |
+
 ## Constructors
 
 ### Constructor
 
-> **new FairCondition**(): `FairCondition`
+> **new FairCondition**\<`F`\>(): `FairCondition`\<`F`\>
 
 ## Accessors
 
@@ -96,7 +102,7 @@ Waits for a future notification without a timeout.
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `id` | `string` | The flow ID used to schedule this waiter. |
+| `id` | `F` | The flow ID used to schedule this waiter. |
 | `options?` | [`UntimedWaitOptions`](../interfaces/UntimedWaitOptions.md) | An optional abort signal. |
 
 ##### Returns
@@ -107,7 +113,6 @@ Waits for a future notification without a timeout.
 
 | Type | Description |
 | ------ | ------ |
-| `TypeError` | Rejects if `id` is not a string. |
 | `unknown` | Rejects with the close reason or the abort reason. |
 
 #### Call Signature
@@ -120,7 +125,7 @@ Waits for a future notification, with an optional timeout.
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `id` | `string` | The flow ID used to schedule this waiter. |
+| `id` | `F` | The flow ID used to schedule this waiter. |
 | `timeout` | `number` \| [`WaitOptions`](../interfaces/WaitOptions.md) \| `undefined` | Milliseconds to wait, or options for timeout and cancellation. |
 
 ##### Returns
@@ -131,5 +136,4 @@ Waits for a future notification, with an optional timeout.
 
 | Type | Description |
 | ------ | ------ |
-| `TypeError` | Rejects if `id` is not a string. |
 | `unknown` | Rejects with the close reason or the abort reason. |

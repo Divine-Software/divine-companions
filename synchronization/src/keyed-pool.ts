@@ -1,4 +1,4 @@
-import { Symbol_dispose } from './private/disposable';
+import { getOrInsert, Symbol_dispose } from './private/utils';
 
 interface Closable {
     /** Closes the value synchronously. It must tolerate another call after closing. */
@@ -129,12 +129,7 @@ export class KeyedPool<K, V extends Closable> {
     async with<T>(key: K, callback: (value: V) => T | PromiseLike<T>): Promise<T> {
         this.throwIfClosed();
 
-        let entry = this._entries.get(key);
-
-        if (!entry) {
-            entry = { value: this._factory(key), users: 0 };
-            this._entries.set(key, entry);
-        }
+        const entry = getOrInsert(this._entries, key, () => ({ value: this._factory(key), users: 0 }));
 
         ++entry.users;
 

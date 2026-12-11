@@ -1,4 +1,4 @@
-# Class: FairSemaphore
+# Class: FairSemaphore\<F\>
 
 Like [Semaphore](Semaphore.md), but serves pending requests round-robin across active flows, in arrival order within
 each flow. A flow ID is a scheduling key, not a separate permit pool.
@@ -14,11 +14,17 @@ async function run<T>(accountId: string, work: () => Promise<T>): Promise<T> {
 }
 ```
 
+## Type Parameters
+
+| Type Parameter | Default type | Description |
+| ------ | ------ | ------ |
+| <a id="type-parameter-f"></a> `F` | `string` | The type of the flow IDs. Defaults to `string`. |
+
 ## Constructors
 
 ### Constructor
 
-> **new FairSemaphore**(`_value`): `FairSemaphore`
+> **new FairSemaphore**\<`F`\>(`_value`): `FairSemaphore`\<`F`\>
 
 #### Parameters
 
@@ -74,7 +80,7 @@ Takes a permit without a timeout and returns a guard that releases it once when 
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `id` | `string` | The flow ID used when the request must wait. |
+| `id` | `F` | The flow ID used when the request must wait. |
 | `options?` | [`UntimedWaitOptions`](../interfaces/UntimedWaitOptions.md) | An optional abort signal. |
 
 ##### Throws
@@ -93,7 +99,7 @@ Takes a permit with an optional timeout.
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `id` | `string` | The flow ID used when the request must wait. |
+| `id` | `F` | The flow ID used when the request must wait. |
 | `timeout` | `number` \| [`WaitOptions`](../interfaces/WaitOptions.md) \| `undefined` | Milliseconds to wait, or options for timeout and cancellation. |
 
 ##### Returns
@@ -138,7 +144,7 @@ Acquires a permit, runs the callback, and returns the permit when the callback s
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `id` | `string` | The flow ID used when the request must wait. |
+| `id` | `F` | The flow ID used when the request must wait. |
 | `func` | () => `T` \| `Promise`\<`T`\> | The work to run while holding the permit. |
 | `options?` | [`UntimedWaitOptions`](../interfaces/UntimedWaitOptions.md) | An optional abort signal for acquisition only. |
 
@@ -200,7 +206,7 @@ Takes a permit, waiting if necessary. Return it with [signal](#signal).
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `id` | `string` | The flow ID used when the request must wait. |
+| `id` | `F` | The flow ID used when the request must wait. |
 | `options?` | [`UntimedWaitOptions`](../interfaces/UntimedWaitOptions.md) | An optional abort signal. |
 
 ##### Returns
@@ -223,7 +229,7 @@ Takes a permit, with an optional timeout. Return it with [signal](#signal) on su
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `id` | `string` | The flow ID used when the request must wait. |
+| `id` | `F` | The flow ID used when the request must wait. |
 | `timeout` | `number` \| [`WaitOptions`](../interfaces/WaitOptions.md) \| `undefined` | Milliseconds to wait, or options for timeout and cancellation. |
 
 ##### Returns
