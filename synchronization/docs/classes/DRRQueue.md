@@ -31,9 +31,7 @@ M. Shreedhar and George Varghese,
 
 ### Constructor
 
-```ts
-new DRRQueue<T>(quantumSize?): DRRQueue<T>;
-```
+> **new DRRQueue**\<`T`\>(`quantumSize?`): `DRRQueue`\<`T`\>
 
 #### Parameters
 
@@ -53,9 +51,7 @@ new DRRQueue<T>(quantumSize?): DRRQueue<T>;
 
 #### Get Signature
 
-```ts
-get length(): number;
-```
+> **get** **length**(): `number`
 
 The total number of buffered items across all flows.
 
@@ -63,9 +59,7 @@ The total number of buffered items across all flows.
 
 ### push()
 
-```ts
-push(_data): number;
-```
+> **push**(`_data`): `number`
 
 Adds an item to the tail of its flow.
 
@@ -76,8 +70,6 @@ Adds an item to the tail of its flow.
 | `_data` | [`DRRData`](../interfaces/DRRData.md)\<`T`\> | The payload and its scheduling metadata. |
 
 #### Returns
-
-`number`
 
 The new total number of buffered items.
 
@@ -92,9 +84,7 @@ The new total number of buffered items.
 
 ### retain()
 
-```ts
-retain(keep): number;
-```
+> **retain**(`keep`): `number`
 
 Keeps only the queued items for which `keep` returns `true`, preserving their order within each flow. Flows
 left empty are removed and rejoin the round when they get new items. If `keep` throws, the queue is unchanged.
@@ -107,16 +97,12 @@ left empty are removed and rejoin the round when they get new items. If `keep` t
 
 #### Returns
 
-`number`
-
 The number of removed items.
 
 ***
 
 ### shift()
 
-```ts
-shift(): T | undefined;
-```
+> **shift**(): `T` \| `undefined`
 
 Removes the next scheduled item and returns its payload, or `undefined` if the queue is empty.

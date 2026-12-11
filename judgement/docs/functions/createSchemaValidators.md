@@ -1,8 +1,6 @@
 # Function: createSchemaValidators()
 
-```ts
-function createSchemaValidators<TypeMap>(options?, ext?): SchemaValidators<TypeMap>;
-```
+> **createSchemaValidators**\<`TypeMap`\>(`options?`, `ext?`): [`SchemaValidators`](../interfaces/SchemaValidators.md)\<`TypeMap`\>
 
 ## Type Parameters
 

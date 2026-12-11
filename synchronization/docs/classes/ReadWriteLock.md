@@ -32,9 +32,7 @@ The no-starve readers-writers solution in
 
 ### Constructor
 
-```ts
-new ReadWriteLock(): ReadWriteLock;
-```
+> **new ReadWriteLock**(): `ReadWriteLock`
 
 Creates an unlocked read/write lock.
 
@@ -44,9 +42,7 @@ Creates an unlocked read/write lock.
 
 #### Get Signature
 
-```ts
-get closed(): boolean;
-```
+> **get** **closed**(): `boolean`
 
 Whether the lock is closed to new acquisitions.
 
@@ -54,9 +50,7 @@ Whether the lock is closed to new acquisitions.
 
 ### \[dispose\]()
 
-```ts
-[dispose](): void;
-```
+> **\[dispose\]**(): `void`
 
 Closes the lock with the default close reason.
 
@@ -64,15 +58,11 @@ Closes the lock with the default close reason.
 
 ### acquireReader()
 
-```ts
-acquireReader(): Promise<Disposable>;
-```
+> **acquireReader**(): `Promise`\<`Disposable`\>
 
 Waits for shared read access.
 
 #### Returns
-
-`Promise`\<`Disposable`\>
 
 A guard that releases read access once when disposed.
 
@@ -86,15 +76,11 @@ A guard that releases read access once when disposed.
 
 ### acquireWriter()
 
-```ts
-acquireWriter(): Promise<Disposable>;
-```
+> **acquireWriter**(): `Promise`\<`Disposable`\>
 
 Waits for exclusive access.
 
 #### Returns
-
-`Promise`\<`Disposable`\>
 
 A guard that releases write access once when disposed.
 
@@ -108,9 +94,7 @@ A guard that releases write access once when disposed.
 
 ### close()
 
-```ts
-close(reason?): void;
-```
+> **close**(`reason?`): `void`
 
 Rejects blocked and future acquisitions without revoking access already granted.
 
@@ -124,9 +108,7 @@ Rejects blocked and future acquisitions without revoking access already granted.
 
 ### protectReader()
 
-```ts
-protectReader<T>(func): Promise<T>;
-```
+> **protectReader**\<`T`\>(`func`): `Promise`\<`T`\>
 
 Runs a callback with shared read access and releases it when the callback settles.
 
@@ -144,8 +126,6 @@ Runs a callback with shared read access and releases it when the callback settle
 
 #### Returns
 
-`Promise`\<`T`\>
-
 The callback's result.
 
 #### Throws
@@ -158,9 +138,7 @@ The callback's result.
 
 ### protectWriter()
 
-```ts
-protectWriter<T>(func): Promise<T>;
-```
+> **protectWriter**\<`T`\>(`func`): `Promise`\<`T`\>
 
 Runs a callback with exclusive access and releases it when the callback settles.
 
@@ -178,8 +156,6 @@ Runs a callback with exclusive access and releases it when the callback settles.
 
 #### Returns
 
-`Promise`\<`T`\>
-
 The callback's result.
 
 #### Throws
@@ -192,8 +168,6 @@ The callback's result.
 
 ### throwIfClosed()
 
-```ts
-throwIfClosed(): void;
-```
+> **throwIfClosed**(): `void`
 
 Throws the close reason if the lock has been closed.

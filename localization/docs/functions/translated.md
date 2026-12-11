@@ -2,13 +2,7 @@
 
 ## Call Signature
 
-```ts
-function translated<T, Base>(
-   base, 
-   translations, 
-   languages
-): Base;
-```
+> **translated**\<`T`, `Base`\>(`base`, `translations`, `languages`): `Base`
 
 A function that builds a merged view of all translations. The merging is done on-demand using a Proxy wrapper.
 
@@ -29,15 +23,11 @@ A function that builds a merged view of all translations. The merging is done on
 
 ### Returns
 
-`Base`
-
 A Proxy-based merged view of the translations.
 
 ## Call Signature
 
-```ts
-function translated<T, Base>(base, ...translations): Base;
-```
+> **translated**\<`T`, `Base`\>(`base`, ...`translations`): `Base`
 
 A function that builds a merged view of all translations. The merging is done on-demand using a Proxy wrapper.
 
@@ -53,10 +43,8 @@ A function that builds a merged view of all translations. The merging is done on
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
 | `base` | `Base` | The base translation, which defines what keys are available. |
-| ...`translations` | ( \| [`DeepPartialOrNull`](../type-aliases/DeepPartialOrNull.md)\<`Base`\> \| `null` \| `undefined`)[] | Additional — possibly partial — translations, in *increasing* order of priority, ignoring `null`/`undefined` values. |
+| ...`translations` | ([`DeepPartialOrNull`](../type-aliases/DeepPartialOrNull.md)\<`Base`\> \| `null` \| `undefined`)[] | Additional — possibly partial — translations, in *increasing* order of priority, ignoring `null`/`undefined` values. |
 
 ### Returns
-
-`Base`
 
 A Proxy-based merged view of the translations.

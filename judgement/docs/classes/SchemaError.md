@@ -8,13 +8,7 @@
 
 ### Constructor
 
-```ts
-new SchemaError(
-   errors?, 
-   data, 
-   source?
-): SchemaError;
-```
+> **new SchemaError**(`errors?`, `data`, `source?`): `SchemaError`
 
 #### Parameters
 
@@ -35,8 +29,6 @@ new SchemaError(
 
 ### toString()
 
-```ts
-toString(): string;
-```
+> **toString**(): `string`
 
 Returns a string representation of an object.

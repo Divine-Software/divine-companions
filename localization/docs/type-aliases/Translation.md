@@ -1,8 +1,6 @@
 # Type Alias: Translation\<Base\>
 
-```ts
-type Translation<Base> = DeepPartialOrNull<Base>;
-```
+> **Translation**\<`Base`\> = [`DeepPartialOrNull`](DeepPartialOrNull.md)\<`Base`\>
 
 The type of all translations except the base/canonical translation.
 

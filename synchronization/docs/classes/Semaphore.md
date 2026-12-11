@@ -26,9 +26,7 @@ async function fetchAll(urls: string[]): Promise<string[]> {
 
 ### Constructor
 
-```ts
-new Semaphore(_value): Semaphore;
-```
+> **new Semaphore**(`_value`): `Semaphore`
 
 #### Parameters
 
@@ -48,9 +46,7 @@ new Semaphore(_value): Semaphore;
 
 #### Get Signature
 
-```ts
-get closed(): boolean;
-```
+> **get** **closed**(): `boolean`
 
 Whether the semaphore is closed to new acquisitions.
 
@@ -60,9 +56,7 @@ Whether the semaphore is closed to new acquisitions.
 
 #### Get Signature
 
-```ts
-get value(): number;
-```
+> **get** **value**(): `number`
 
 The permit balance: positive for available permits, negative for pending requests.
 
@@ -70,9 +64,7 @@ The permit balance: positive for available permits, negative for pending request
 
 ### \[dispose\]()
 
-```ts
-[dispose](): void;
-```
+> **\[dispose\]**(): `void`
 
 Closes the semaphore with the default close reason.
 
@@ -82,9 +74,7 @@ Closes the semaphore with the default close reason.
 
 #### Call Signature
 
-```ts
-acquire(options?): Promise<Disposable>;
-```
+> **acquire**(`options?`): `Promise`\<`Disposable`\>
 
 Takes a permit without a timeout and returns a guard that releases it once when disposed.
 
@@ -102,9 +92,7 @@ Takes a permit without a timeout and returns a guard that releases it once when 
 
 #### Call Signature
 
-```ts
-acquire(timeout): Promise<Disposable | undefined>;
-```
+> **acquire**(`timeout`): `Promise`\<`Disposable` \| `undefined`\>
 
 Takes a permit with an optional timeout.
 
@@ -115,8 +103,6 @@ Takes a permit with an optional timeout.
 | `timeout` | `number` \| [`WaitOptions`](../interfaces/WaitOptions.md) \| `undefined` | Milliseconds to wait, or options for timeout and cancellation. |
 
 ##### Returns
-
-`Promise`\<`Disposable` \| `undefined`\>
 
 A guard that releases the permit once when disposed, or `undefined` on timeout.
 
@@ -130,9 +116,7 @@ A guard that releases the permit once when disposed, or `undefined` on timeout.
 
 ### close()
 
-```ts
-close(reason?): void;
-```
+> **close**(`reason?`): `void`
 
 Rejects pending and future acquisitions without revoking permits already acquired.
 
@@ -146,9 +130,7 @@ Rejects pending and future acquisitions without revoking permits already acquire
 
 ### protect()
 
-```ts
-protect<T>(func, options?): Promise<T>;
-```
+> **protect**\<`T`\>(`func`, `options?`): `Promise`\<`T`\>
 
 Acquires a permit, runs the callback, and returns the permit when the callback settles.
 
@@ -167,8 +149,6 @@ Acquires a permit, runs the callback, and returns the permit when the callback s
 
 #### Returns
 
-`Promise`\<`T`\>
-
 The callback's result.
 
 #### Throws
@@ -181,9 +161,7 @@ The callback's result.
 
 ### signal()
 
-```ts
-signal(): void;
-```
+> **signal**(): `void`
 
 Adds one permit, passing it to a pending waiter if one exists. May be called after closure.
 
@@ -191,15 +169,11 @@ Adds one permit, passing it to a pending waiter if one exists. May be called aft
 
 ### take()
 
-```ts
-take(): boolean;
-```
+> **take**(): `boolean`
 
 Tries to take a permit immediately without waiting.
 
 #### Returns
-
-`boolean`
 
 Whether a permit was taken. Return it with [signal](#signal).
 
@@ -213,9 +187,7 @@ Whether a permit was taken. Return it with [signal](#signal).
 
 ### throwIfClosed()
 
-```ts
-throwIfClosed(): void;
-```
+> **throwIfClosed**(): `void`
 
 Throws the close reason if the semaphore has been closed.
 
@@ -225,9 +197,7 @@ Throws the close reason if the semaphore has been closed.
 
 #### Call Signature
 
-```ts
-wait(options?): Promise<true>;
-```
+> **wait**(`options?`): `Promise`\<`true`\>
 
 Takes a permit, waiting if necessary. Return it with [signal](#signal).
 
@@ -239,8 +209,6 @@ Takes a permit, waiting if necessary. Return it with [signal](#signal).
 
 ##### Returns
 
-`Promise`\<`true`\>
-
 `true` once a permit is taken.
 
 ##### Throws
@@ -251,9 +219,7 @@ Takes a permit, waiting if necessary. Return it with [signal](#signal).
 
 #### Call Signature
 
-```ts
-wait(timeout): Promise<boolean>;
-```
+> **wait**(`timeout`): `Promise`\<`boolean`\>
 
 Takes a permit, with an optional timeout. Return it with [signal](#signal) on success.
 
@@ -264,8 +230,6 @@ Takes a permit, with an optional timeout. Return it with [signal](#signal) on su
 | `timeout` | `number` \| [`WaitOptions`](../interfaces/WaitOptions.md) \| `undefined` | Milliseconds to wait, or options for timeout and cancellation. |
 
 ##### Returns
-
-`Promise`\<`boolean`\>
 
 `true` if a permit was taken, or `false` on timeout.
 

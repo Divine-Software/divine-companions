@@ -1,8 +1,6 @@
 # Type Alias: RateLimitRefund
 
-```ts
-type RateLimitRefund = () => void;
-```
+> **RateLimitRefund** = () => `void`
 
 Returns quota from a successful charge when called. Calling it is optional and has an effect at most once.
 

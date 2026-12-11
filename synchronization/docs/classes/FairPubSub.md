@@ -37,9 +37,7 @@ M. Shreedhar and George Varghese,
 
 ### Constructor
 
-```ts
-new FairPubSub<T>(_capacity?): FairPubSub<T>;
-```
+> **new FairPubSub**\<`T`\>(`_capacity?`): `FairPubSub`\<`T`\>
 
 #### Parameters
 
@@ -59,9 +57,7 @@ new FairPubSub<T>(_capacity?): FairPubSub<T>;
 
 #### Get Signature
 
-```ts
-get closed(): boolean;
-```
+> **get** **closed**(): `boolean`
 
 Whether the topic is closed to publishing. Existing subscribers may still have messages to read.
 
@@ -71,9 +67,7 @@ Whether the topic is closed to publishing. Existing subscribers may still have m
 
 #### Get Signature
 
-```ts
-get subscribers(): number;
-```
+> **get** **subscribers**(): `number`
 
 The number of registered subscriptions, including any still draining after closure.
 
@@ -81,9 +75,7 @@ The number of registered subscriptions, including any still draining after closu
 
 ### \[dispose\]()
 
-```ts
-[dispose](): void;
-```
+> **\[dispose\]**(): `void`
 
 Closes the topic with the default close reason.
 
@@ -91,9 +83,7 @@ Closes the topic with the default close reason.
 
 ### close()
 
-```ts
-close(reason?): void;
-```
+> **close**(`reason?`): `void`
 
 Stops publishing and rejects blocked publishers. Existing subscriptions finish normally after draining
 their buffers. A subscription created after closure fails on its first read.
@@ -108,9 +98,7 @@ their buffers. A subscription created after closure fails on its first read.
 
 ### publish()
 
-```ts
-publish(data): number;
-```
+> **publish**(`data`): `number`
 
 Publishes to matching subscribers without waiting, skipping any subscriber whose buffer is full.
 
@@ -121,8 +109,6 @@ Publishes to matching subscribers without waiting, skipping any subscriber whose
 | `data` | [`DRRData`](../interfaces/DRRData.md) | The message, including its scheduling metadata for FairPubSub. |
 
 #### Returns
-
-`number`
 
 The number of subscribers for which the message was enqueued.
 
@@ -136,9 +122,7 @@ The number of subscribers for which the message was enqueued.
 
 ### publishOrWait()
 
-```ts
-publishOrWait(data, options?): Promise<number>;
-```
+> **publishOrWait**(`data`, `options?`): `Promise`\<`number`\>
 
 Publishes to matching subscribers, waiting for space in each subscriber's buffer if necessary.
 
@@ -154,8 +138,6 @@ atomic: a timeout, abort, or error does not retract messages already enqueued fo
 
 #### Returns
 
-`Promise`\<`number`\>
-
 The number of subscribers for which the message was enqueued.
 
 #### Throws
@@ -168,9 +150,7 @@ The number of subscribers for which the message was enqueued.
 
 ### retain()
 
-```ts
-retain(keep): number;
-```
+> **retain**(`keep`): `number`
 
 Keeps only buffered messages for which `keep` returns `true`, across all active subscriptions.
 Freeing buffer space can unblock publishers. Messages already delivered to subscribers cannot be recalled.
@@ -183,8 +163,6 @@ Freeing buffer space can unblock publishers. Messages already delivered to subsc
 
 #### Returns
 
-`number`
-
 The total number of buffered deliveries removed across all subscriptions.
 
 ***
@@ -193,9 +171,7 @@ The total number of buffered deliveries removed across all subscriptions.
 
 #### Call Signature
 
-```ts
-subscribe(filter?): AsyncGenerator<T, void>;
-```
+> **subscribe**(`filter?`): `AsyncGenerator`\<`T`, `void`\>
 
 Subscribes immediately, before the first call to the iterator's `next()`.
 
@@ -206,19 +182,15 @@ or if the topic was already closed when subscribing.
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `filter?` | \| [`UntimedWaitOptions`](../interfaces/UntimedWaitOptions.md) \| ((`data`) => `boolean`) | A payload filter, or options containing an abort signal. |
+| `filter?` | [`UntimedWaitOptions`](../interfaces/UntimedWaitOptions.md) \| ((`data`) => `boolean`) | A payload filter, or options containing an abort signal. |
 
 ##### Returns
-
-`AsyncGenerator`\<`T`, `void`\>
 
 An async iterator over matching messages, or all messages when no filter is given.
 
 #### Call Signature
 
-```ts
-subscribe(filter, options): AsyncGenerator<T, void>;
-```
+> **subscribe**(`filter`, `options`): `AsyncGenerator`\<`T`, `void`\>
 
 Subscribes immediately with a payload filter and no read timeout.
 
@@ -231,15 +203,11 @@ Subscribes immediately with a payload filter and no read timeout.
 
 ##### Returns
 
-`AsyncGenerator`\<`T`, `void`\>
-
 An async iterator over matching messages.
 
 #### Call Signature
 
-```ts
-subscribe(options): AsyncGenerator<T | undefined, void>;
-```
+> **subscribe**(`options`): `AsyncGenerator`\<`T` \| `undefined`, `void`\>
 
 Subscribes immediately to all messages with an optional timeout for each read.
 
@@ -251,15 +219,11 @@ Subscribes immediately to all messages with an optional timeout for each read.
 
 ##### Returns
 
-`AsyncGenerator`\<`T` \| `undefined`, `void`\>
-
 An async iterator that yields `undefined` on a read timeout without ending the subscription.
 
 #### Call Signature
 
-```ts
-subscribe(filter, timeout): AsyncGenerator<T | undefined, void>;
-```
+> **subscribe**(`filter`, `timeout`): `AsyncGenerator`\<`T` \| `undefined`, `void`\>
 
 Subscribes immediately with a payload filter and an optional timeout for each read.
 
@@ -272,16 +236,12 @@ Subscribes immediately with a payload filter and an optional timeout for each re
 
 ##### Returns
 
-`AsyncGenerator`\<`T` \| `undefined`, `void`\>
-
 An async iterator that yields `undefined` on a read timeout without ending the subscription.
 
 ***
 
 ### throwIfClosed()
 
-```ts
-throwIfClosed(): void;
-```
+> **throwIfClosed**(): `void`
 
 Throws the close reason if the topic has been closed.

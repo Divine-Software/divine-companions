@@ -28,9 +28,7 @@ console.log(await queue.shiftOrWait()); // second
 
 ### Constructor
 
-```ts
-new Queue<T>(capacity?): Queue<T>;
-```
+> **new Queue**\<`T`\>(`capacity?`): `Queue`\<`T`\>
 
 #### Parameters
 
@@ -50,9 +48,7 @@ new Queue<T>(capacity?): Queue<T>;
 
 #### Get Signature
 
-```ts
-get closed(): boolean;
-```
+> **get** **closed**(): `boolean`
 
 Whether the queue has been closed to writes. Buffered items may still be read.
 
@@ -62,9 +58,7 @@ Whether the queue has been closed to writes. Buffered items may still be read.
 
 #### Get Signature
 
-```ts
-get length(): number;
-```
+> **get** **length**(): `number`
 
 The number of buffered items.
 
@@ -72,9 +66,7 @@ The number of buffered items.
 
 ### \[dispose\]()
 
-```ts
-[dispose](): void;
-```
+> **\[dispose\]**(): `void`
 
 Closes the queue with the default close reason.
 
@@ -82,9 +74,7 @@ Closes the queue with the default close reason.
 
 ### close()
 
-```ts
-close(reason?): void;
-```
+> **close**(`reason?`): `void`
 
 Stops all writes and rejects blocked writers. Remaining items can still be read; once the queue is empty,
 reads fail with the close reason.
@@ -99,9 +89,7 @@ reads fail with the close reason.
 
 ### isEmpty()
 
-```ts
-isEmpty(): boolean;
-```
+> **isEmpty**(): `boolean`
 
 Whether there are no buffered items.
 
@@ -109,9 +97,7 @@ Whether there are no buffered items.
 
 ### isFull()
 
-```ts
-isFull(): boolean;
-```
+> **isFull**(): `boolean`
 
 Whether the queue is at capacity.
 
@@ -119,9 +105,7 @@ Whether the queue is at capacity.
 
 ### push()
 
-```ts
-push(data): number;
-```
+> **push**(`data`): `number`
 
 Adds an item without waiting for space.
 
@@ -132,8 +116,6 @@ Adds an item without waiting for space.
 | `data` | `T` | The item to enqueue, including its scheduling metadata for a [FairQueue](FairQueue.md). |
 
 #### Returns
-
-`number`
 
 The new number of buffered items.
 
@@ -151,9 +133,7 @@ The new number of buffered items.
 
 #### Call Signature
 
-```ts
-pushOrWait(data, options?): Promise<number>;
-```
+> **pushOrWait**(`data`, `options?`): `Promise`\<`number`\>
 
 Adds an item, waiting for space without a timeout if necessary.
 
@@ -166,8 +146,6 @@ Adds an item, waiting for space without a timeout if necessary.
 
 ##### Returns
 
-`Promise`\<`number`\>
-
 The new number of buffered items.
 
 ##### Throws
@@ -178,9 +156,7 @@ The new number of buffered items.
 
 #### Call Signature
 
-```ts
-pushOrWait(data, timeout): Promise<number | undefined>;
-```
+> **pushOrWait**(`data`, `timeout`): `Promise`\<`number` \| `undefined`\>
 
 Adds an item, waiting for space up to the optional timeout.
 
@@ -192,8 +168,6 @@ Adds an item, waiting for space up to the optional timeout.
 | `timeout` | `number` \| [`WaitOptions`](../interfaces/WaitOptions.md) \| `undefined` | Milliseconds to wait, or options for timeout and cancellation. |
 
 ##### Returns
-
-`Promise`\<`number` \| `undefined`\>
 
 The new number of buffered items, or `undefined` if the wait timed out before enqueueing.
 
@@ -207,9 +181,7 @@ The new number of buffered items, or `undefined` if the wait timed out before en
 
 ### retain()
 
-```ts
-retain(keep): number;
-```
+> **retain**(`keep`): `number`
 
 Keeps only the queued items for which `keep` returns `true`, preserving FIFO order within the queue or flow.
 Wakes one blocked writer per removed item if enough writers are waiting. Also works on a closed queue.
@@ -222,23 +194,17 @@ Wakes one blocked writer per removed item if enough writers are waiting. Also wo
 
 #### Returns
 
-`number`
-
 The number of removed items.
 
 ***
 
 ### shift()
 
-```ts
-shift(): T | undefined;
-```
+> **shift**(): `T` \| `undefined`
 
 Removes the next item without waiting, even if the queue has been closed.
 
 #### Returns
-
-`T` \| `undefined`
 
 The next item, or `undefined` if the queue is open and empty.
 
@@ -254,9 +220,7 @@ The next item, or `undefined` if the queue is open and empty.
 
 #### Call Signature
 
-```ts
-shiftOrWait(options?): Promise<T>;
-```
+> **shiftOrWait**(`options?`): `Promise`\<`T`\>
 
 Removes the next item, waiting without a timeout if the queue is empty.
 
@@ -268,8 +232,6 @@ Removes the next item, waiting without a timeout if the queue is empty.
 
 ##### Returns
 
-`Promise`\<`T`\>
-
 The next item.
 
 ##### Throws
@@ -280,9 +242,7 @@ The next item.
 
 #### Call Signature
 
-```ts
-shiftOrWait(timeout): Promise<T | undefined>;
-```
+> **shiftOrWait**(`timeout`): `Promise`\<`T` \| `undefined`\>
 
 Removes the next item, waiting up to the optional timeout if the queue is empty.
 
@@ -293,8 +253,6 @@ Removes the next item, waiting up to the optional timeout if the queue is empty.
 | `timeout` | `number` \| [`WaitOptions`](../interfaces/WaitOptions.md) \| `undefined` | Milliseconds to wait, or options for timeout and cancellation. |
 
 ##### Returns
-
-`Promise`\<`T` \| `undefined`\>
 
 The next item, or `undefined` on timeout.
 
@@ -308,8 +266,6 @@ The next item, or `undefined` on timeout.
 
 ### throwIfClosed()
 
-```ts
-throwIfClosed(): void;
-```
+> **throwIfClosed**(): `void`
 
 Throws the close reason if the queue has been closed, even if it still contains items.

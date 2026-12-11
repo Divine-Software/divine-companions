@@ -14,6 +14,4 @@ The base/canonical translation must adhere to this interface.
 
 ## Indexable
 
-```ts
-[key: string]: T | BaseTranslation<T>
-```
+> \[`key`: `string`\]: `T` \| `BaseTranslation`\<`T`\>

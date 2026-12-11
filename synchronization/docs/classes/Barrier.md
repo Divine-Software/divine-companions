@@ -28,9 +28,7 @@ The reusable barrier in [The Little Book of Semaphores](https://greenteapress.co
 
 ### Constructor
 
-```ts
-new Barrier(_parties): Barrier;
-```
+> **new Barrier**(`_parties`): `Barrier`
 
 #### Parameters
 
@@ -50,9 +48,7 @@ new Barrier(_parties): Barrier;
 
 #### Get Signature
 
-```ts
-get closed(): boolean;
-```
+> **get** **closed**(): `boolean`
 
 Whether the barrier has been closed.
 
@@ -60,9 +56,7 @@ Whether the barrier has been closed.
 
 ### \[dispose\]()
 
-```ts
-[dispose](): void;
-```
+> **\[dispose\]**(): `void`
 
 Closes the barrier with the default close reason.
 
@@ -70,9 +64,7 @@ Closes the barrier with the default close reason.
 
 ### close()
 
-```ts
-close(reason?): void;
-```
+> **close**(`reason?`): `void`
 
 Rejects pending and future waits in either phase.
 
@@ -86,9 +78,7 @@ Rejects pending and future waits in either phase.
 
 ### phase1()
 
-```ts
-phase1(): Promise<void>;
-```
+> **phase1**(): `Promise`\<`void`\>
 
 Registers this participant's arrival and waits for all participants to arrive.
 
@@ -105,9 +95,7 @@ After this resolves, call [phase2](#phase2) once before entering another cycle.
 
 ### phase2()
 
-```ts
-phase2(): Promise<void>;
-```
+> **phase2**(): `Promise`\<`void`\>
 
 Waits for all participants to enter the second phase, making the barrier available for the next cycle.
 
@@ -123,9 +111,7 @@ Call only after this participant's [phase1](#phase1) has resolved.
 
 ### throwIfClosed()
 
-```ts
-throwIfClosed(): void;
-```
+> **throwIfClosed**(): `void`
 
 Throws the close reason if the barrier has been closed.
 
@@ -133,9 +119,7 @@ Throws the close reason if the barrier has been closed.
 
 ### wait()
 
-```ts
-wait(): Promise<void>;
-```
+> **wait**(): `Promise`\<`void`\>
 
 Completes both phases without intervening work. Do not also call either phase for this participant and cycle.
 

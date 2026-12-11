@@ -13,9 +13,7 @@
 
 ### Constructor
 
-```ts
-new SysConsole(options?, inspectOptions?): SysConsole;
-```
+> **new SysConsole**(`options?`, `inspectOptions?`): `SysConsole`
 
 #### Parameters
 
@@ -34,9 +32,7 @@ new SysConsole(options?, inspectOptions?): SysConsole;
 
 ### alert()
 
-```ts
-alert(...args): void;
-```
+> **alert**(...`args`): `void`
 
 #### Parameters
 
@@ -48,9 +44,7 @@ alert(...args): void;
 
 ### crit()
 
-```ts
-crit(...args): void;
-```
+> **crit**(...`args`): `void`
 
 #### Parameters
 
@@ -62,9 +56,7 @@ crit(...args): void;
 
 ### emerg()
 
-```ts
-emerg(...args): void;
-```
+> **emerg**(...`args`): `void`
 
 #### Parameters
 
@@ -76,9 +68,7 @@ emerg(...args): void;
 
 ### notice()
 
-```ts
-notice(...args): void;
-```
+> **notice**(...`args`): `void`
 
 #### Parameters
 
@@ -90,9 +80,7 @@ notice(...args): void;
 
 ### set()
 
-```ts
-set(options?): this;
-```
+> **set**(`options?`): `this`
 
 #### Parameters
 
@@ -104,9 +92,7 @@ set(options?): this;
 
 ### syslogFunctions()
 
-```ts
-syslogFunctions(highestLevel?): Partial<SyslogFunctions>;
-```
+> **syslogFunctions**(`highestLevel?`): `Partial`\<[`SyslogFunctions`](../type-aliases/SyslogFunctions.md)\>
 
 Returns an object containing all syslog functions up to and including the specified severity level.
 
@@ -124,17 +110,13 @@ affects what functions to return.
 
 #### Returns
 
-`Partial`\<[`SyslogFunctions`](../type-aliases/SyslogFunctions.md)\>
-
 An object containing all syslog functions up to and including the specified severity level.
 
 ***
 
 ### replaceConsole()
 
-```ts
-static replaceConsole(options?, inspectOptions?): SysConsole;
-```
+> `static` **replaceConsole**(`options?`, `inspectOptions?`): `SysConsole`
 
 Creates a new `SysConsole` instance and replaces the global console object with it.
 
@@ -146,7 +128,5 @@ Creates a new `SysConsole` instance and replaces the global console object with 
 | `inspectOptions?` | `InspectOptions` | Node.js `InspectOptions`. |
 
 #### Returns
-
-`SysConsole`
 
 The new `SysConsole` instance, which is also the new global console object.

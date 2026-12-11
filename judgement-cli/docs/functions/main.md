@@ -1,5 +1,3 @@
 # Function: main()
 
-```ts
-function main(): Promise<number>;
-```
+> **main**(): `Promise`\<`number`\>

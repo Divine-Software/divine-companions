@@ -65,9 +65,7 @@ async function enqueue(accountId: string, tryEnqueue: () => boolean, signal?: Ab
 
 ### Constructor
 
-```ts
-new RateLimiter<K>(rules, capacity?): RateLimiter<K>;
-```
+> **new RateLimiter**\<`K`\>(`rules`, `capacity?`): `RateLimiter`\<`K`\>
 
 Creates a limiter.
 
@@ -75,7 +73,7 @@ Creates a limiter.
 
 | Parameter | Type | Default value | Description |
 | ------ | ------ | ------ | ------ |
-| `rules` | \| [`RateLimitRule`](../interfaces/RateLimitRule.md) \| readonly [`RateLimitRule`](../interfaces/RateLimitRule.md)[] | `undefined` | One rule or a nonempty array of rules. Every rule applies to every key. |
+| `rules` | [`RateLimitRule`](../interfaces/RateLimitRule.md) \| readonly [`RateLimitRule`](../interfaces/RateLimitRule.md)[] | `undefined` | One rule or a nonempty array of rules. Every rule applies to every key. |
 | `capacity?` | `number` | `Number.MAX_SAFE_INTEGER` | Maximum number of tracked keys. Defaults to `Number.MAX_SAFE_INTEGER`. |
 
 #### Throws
@@ -90,9 +88,7 @@ Creates a limiter.
 
 #### Get Signature
 
-```ts
-get closed(): boolean;
-```
+> **get** **closed**(): `boolean`
 
 Whether the limiter has been closed.
 
@@ -100,9 +96,7 @@ Whether the limiter has been closed.
 
 ### \[dispose\]()
 
-```ts
-[dispose](): void;
-```
+> **\[dispose\]**(): `void`
 
 Closes the limiter with the default close reason.
 
@@ -110,9 +104,7 @@ Closes the limiter with the default close reason.
 
 ### close()
 
-```ts
-close(reason?): void;
-```
+> **close**(`reason?`): `void`
 
 Stops the periodic sweep, clears tracked quota, and rejects pending waits.
 
@@ -126,9 +118,7 @@ Stops the periodic sweep, clears tracked quota, and rejects pending waits.
 
 ### limit()
 
-```ts
-limit(key, cost?): RateLimit<K>;
-```
+> **limit**(`key`, `cost?`): [`RateLimit`](RateLimit.md)\<`K`\>
 
 Creates a reusable handle without consuming quota or tracking the key. Handles for the same key share quota.
 
@@ -140,8 +130,6 @@ Creates a reusable handle without consuming quota or tracking the key. Handles f
 | `cost?` | `number` | `1` | Units consumed by each successful charge. Defaults to one. |
 
 #### Returns
-
-[`RateLimit`](RateLimit.md)\<`K`\>
 
 A handle bound to the key and cost.
 
@@ -156,9 +144,7 @@ A handle bound to the key and cost.
 
 ### retain()
 
-```ts
-retain(keep): number;
-```
+> **retain**(`keep`): `number`
 
 Keeps only the tracked entries for which `keep` returns `true`, as if [reset](RateLimit.md#reset) were called
 for each removed key. Removed keys lose their debt and outstanding refunds; waiters are woken so they can retry.
@@ -174,8 +160,6 @@ still owes quota forgives its debt, so evict by `refilledIn` to bound how much q
 | `keep` | (`entry`) => `boolean` | Receives a `[key, refilledIn]` entry, where `refilledIn` is the number of milliseconds until all the key's buckets are full, and returns `true` to keep the entry or `false` to remove it. |
 
 #### Returns
-
-`number`
 
 The number of removed entries.
 
@@ -197,8 +181,6 @@ limiter.retain(([_key, refilledIn]) => refilledIn > 2_000);
 
 ### throwIfClosed()
 
-```ts
-throwIfClosed(): void;
-```
+> **throwIfClosed**(): `void`
 
 Throws the close reason if the limiter has been closed.

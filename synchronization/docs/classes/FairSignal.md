@@ -28,9 +28,7 @@ console.log(await a1, await b1, await a2); // first second third
 
 ### Constructor
 
-```ts
-new FairSignal<T>(initial?): FairSignal<T>;
-```
+> **new FairSignal**\<`T`\>(`initial?`): `FairSignal`\<`T`\>
 
 #### Parameters
 
@@ -44,9 +42,7 @@ new FairSignal<T>(initial?): FairSignal<T>;
 
 #### Get Signature
 
-```ts
-get closed(): boolean;
-```
+> **get** **closed**(): `boolean`
 
 Whether the signal has been closed.
 
@@ -56,9 +52,7 @@ Whether the signal has been closed.
 
 #### Get Signature
 
-```ts
-get value(): T | undefined;
-```
+> **get** **value**(): `T` \| `undefined`
 
 The latest value sent, or the initial value before the first notification.
 
@@ -66,9 +60,7 @@ The latest value sent, or the initial value before the first notification.
 
 ### \[dispose\]()
 
-```ts
-[dispose](): void;
-```
+> **\[dispose\]**(): `void`
 
 Closes the signal with the default close reason.
 
@@ -76,9 +68,7 @@ Closes the signal with the default close reason.
 
 ### close()
 
-```ts
-close(reason?): void;
-```
+> **close**(`reason?`): `void`
 
 Rejects pending and future waits without changing `value`.
 
@@ -92,9 +82,7 @@ Rejects pending and future waits without changing `value`.
 
 ### notify()
 
-```ts
-notify(value): boolean;
-```
+> **notify**(`value`): `boolean`
 
 Stores a value and delivers it to one pending waiter, if any. Does nothing if closed.
 
@@ -105,8 +93,6 @@ Stores a value and delivers it to one pending waiter, if any. Does nothing if cl
 | `value` | `T` | The value to store and deliver. |
 
 #### Returns
-
-`boolean`
 
 Whether a waiter received the value.
 
@@ -120,9 +106,7 @@ Whether a waiter received the value.
 
 ### notifyAll()
 
-```ts
-notifyAll(value): boolean;
-```
+> **notifyAll**(`value`): `boolean`
 
 Stores a value and delivers it to all pending waiters. Does nothing if closed.
 
@@ -133,8 +117,6 @@ Stores a value and delivers it to all pending waiters. Does nothing if closed.
 | `value` | `T` | The value to store and deliver. |
 
 #### Returns
-
-`boolean`
 
 Whether any waiter received the value.
 
@@ -148,9 +130,7 @@ Whether any waiter received the value.
 
 ### throwIfClosed()
 
-```ts
-throwIfClosed(): void;
-```
+> **throwIfClosed**(): `void`
 
 Throws the close reason if the signal has been closed.
 
@@ -160,9 +140,7 @@ Throws the close reason if the signal has been closed.
 
 #### Call Signature
 
-```ts
-wait(id, options?): Promise<T>;
-```
+> **wait**(`id`, `options?`): `Promise`\<`T`\>
 
 Waits for a future notification without a timeout.
 
@@ -175,8 +153,6 @@ Waits for a future notification without a timeout.
 
 ##### Returns
 
-`Promise`\<`T`\>
-
 The value sent by the notification.
 
 ##### Throws
@@ -188,9 +164,7 @@ The value sent by the notification.
 
 #### Call Signature
 
-```ts
-wait(id, timeout): Promise<T | undefined>;
-```
+> **wait**(`id`, `timeout`): `Promise`\<`T` \| `undefined`\>
 
 Waits for a future notification, with an optional timeout.
 
@@ -202,8 +176,6 @@ Waits for a future notification, with an optional timeout.
 | `timeout` | `number` \| [`WaitOptions`](../interfaces/WaitOptions.md) \| `undefined` | Milliseconds to wait, or options for timeout and cancellation. |
 
 ##### Returns
-
-`Promise`\<`T` \| `undefined`\>
 
 The value sent by the notification, or `undefined` on timeout.
 

@@ -14,9 +14,7 @@ A reusable handle for taking or waiting for quota at a particular key and cost.
 
 #### Get Signature
 
-```ts
-get remaining(): number;
-```
+> **get** **remaining**(): `number`
 
 Number of additional charges at this handle's cost that can be taken immediately, or `0` if closed.
 
@@ -26,9 +24,7 @@ Number of additional charges at this handle's cost that can be taken immediately
 
 #### Get Signature
 
-```ts
-get waitingTime(): number;
-```
+> **get** **waitingTime**(): `number`
 
 Estimated milliseconds until a charge can be taken, assuming no further charges or refunds.
 
@@ -38,9 +34,7 @@ Estimated milliseconds until a charge can be taken, assuming no further charges 
 
 ### reset()
 
-```ts
-reset(): void;
-```
+> **reset**(): `void`
 
 Removes the tracked entry for this key, if any, clearing debt across every rule and handle. Removing an entry
 invalidates its outstanding refunds and wakes waiters so they can retry.
@@ -55,15 +49,11 @@ invalidates its outstanding refunds and wakes waiters so they can retry.
 
 ### take()
 
-```ts
-take(): RateLimitRefund | undefined;
-```
+> **take**(): [`RateLimitRefund`](../type-aliases/RateLimitRefund.md) \| `undefined`
 
 Attempts an immediate charge without waiting.
 
 #### Returns
-
-[`RateLimitRefund`](../type-aliases/RateLimitRefund.md) \| `undefined`
 
 A refund function if charged, or `undefined` if quota or a slot for the key is unavailable.
 
@@ -77,9 +67,7 @@ A refund function if charged, or `undefined` if quota or a slot for the key is u
 
 ### wait()
 
-```ts
-wait(options?): Promise<RateLimitRefund | undefined>;
-```
+> **wait**(`options?`): `Promise`\<[`RateLimitRefund`](../type-aliases/RateLimitRefund.md) \| `undefined`\>
 
 Attempts to charge immediately, then waits and retries if quota or a slot for the key is unavailable.
 
@@ -92,8 +80,6 @@ Waiting does not reserve quota or guarantee first-in, first-out ordering.
 | `options?` | `number` \| [`WaitOptions`](../interfaces/WaitOptions.md) | A timeout in milliseconds or [WaitOptions](../interfaces/WaitOptions.md) with an optional timeout and abort signal. By default there is no timeout; a timeout of `0` only tries an immediate charge. |
 
 #### Returns
-
-`Promise`\<[`RateLimitRefund`](../type-aliases/RateLimitRefund.md) \| `undefined`\>
 
 A promise that resolves to a refund function if charged, or to `undefined` if the wait
                       times out without a charge.

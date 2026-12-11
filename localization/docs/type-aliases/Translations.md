@@ -1,8 +1,6 @@
 # Type Alias: Translations\<Base\>
 
-```ts
-type Translations<Base> = object;
-```
+> **Translations**\<`Base`\> = `object`
 
 A dictionary of translations.
 
@@ -14,6 +12,4 @@ A dictionary of translations.
 
 ## Index Signature
 
-```ts
-[lang: string]: DeepPartialOrNull<Base> | null | undefined
-```
+\[`lang`: `string`\]: [`DeepPartialOrNull`](DeepPartialOrNull.md)\<`Base`\> \| `null` \| `undefined`

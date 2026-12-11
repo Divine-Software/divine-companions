@@ -25,9 +25,7 @@ async function deposit(amount: number, audit: (balance: number) => Promise<void>
 
 ### Constructor
 
-```ts
-new Mutex(): Mutex;
-```
+> **new Mutex**(): `Mutex`
 
 ## Accessors
 
@@ -35,9 +33,7 @@ new Mutex(): Mutex;
 
 #### Get Signature
 
-```ts
-get closed(): boolean;
-```
+> **get** **closed**(): `boolean`
 
 Whether the mutex is closed to new acquisitions.
 
@@ -45,9 +41,7 @@ Whether the mutex is closed to new acquisitions.
 
 ### \[dispose\]()
 
-```ts
-[dispose](): void;
-```
+> **\[dispose\]**(): `void`
 
 Closes the mutex with the default close reason.
 
@@ -57,9 +51,7 @@ Closes the mutex with the default close reason.
 
 #### Call Signature
 
-```ts
-acquire(options?): Promise<Disposable>;
-```
+> **acquire**(`options?`): `Promise`\<`Disposable`\>
 
 Takes the lock without a timeout and returns a guard that unlocks it once when disposed.
 
@@ -77,9 +69,7 @@ Takes the lock without a timeout and returns a guard that unlocks it once when d
 
 #### Call Signature
 
-```ts
-acquire(timeout): Promise<Disposable | undefined>;
-```
+> **acquire**(`timeout`): `Promise`\<`Disposable` \| `undefined`\>
 
 Takes the lock with an optional timeout.
 
@@ -90,8 +80,6 @@ Takes the lock with an optional timeout.
 | `timeout` | `number` \| [`WaitOptions`](../interfaces/WaitOptions.md) \| `undefined` | Milliseconds to wait, or options for timeout and cancellation. |
 
 ##### Returns
-
-`Promise`\<`Disposable` \| `undefined`\>
 
 A guard that unlocks once when disposed, or `undefined` on timeout.
 
@@ -105,9 +93,7 @@ A guard that unlocks once when disposed, or `undefined` on timeout.
 
 ### close()
 
-```ts
-close(reason?): void;
-```
+> **close**(`reason?`): `void`
 
 Rejects pending and future acquisitions without interrupting the current holder.
 
@@ -123,9 +109,7 @@ Rejects pending and future acquisitions without interrupting the current holder.
 
 #### Call Signature
 
-```ts
-lock(options?): Promise<true>;
-```
+> **lock**(`options?`): `Promise`\<`true`\>
 
 Takes the lock, waiting if necessary. Release it with [unlock](#unlock).
 
@@ -137,8 +121,6 @@ Takes the lock, waiting if necessary. Release it with [unlock](#unlock).
 
 ##### Returns
 
-`Promise`\<`true`\>
-
 `true` once the lock is acquired.
 
 ##### Throws
@@ -149,9 +131,7 @@ Takes the lock, waiting if necessary. Release it with [unlock](#unlock).
 
 #### Call Signature
 
-```ts
-lock(timeout): Promise<boolean>;
-```
+> **lock**(`timeout`): `Promise`\<`boolean`\>
 
 Takes the lock, with an optional timeout. Release it with [unlock](#unlock) on success.
 
@@ -162,8 +142,6 @@ Takes the lock, with an optional timeout. Release it with [unlock](#unlock) on s
 | `timeout` | `number` \| [`WaitOptions`](../interfaces/WaitOptions.md) \| `undefined` | Milliseconds to wait, or options for timeout and cancellation. |
 
 ##### Returns
-
-`Promise`\<`boolean`\>
 
 `true` if the lock was acquired, or `false` on timeout.
 
@@ -177,9 +155,7 @@ Takes the lock, with an optional timeout. Release it with [unlock](#unlock) on s
 
 ### protect()
 
-```ts
-protect<T>(func, options?): Promise<T>;
-```
+> **protect**\<`T`\>(`func`, `options?`): `Promise`\<`T`\>
 
 Runs a callback with the lock held and releases it when the callback settles.
 
@@ -198,8 +174,6 @@ Runs a callback with the lock held and releases it when the callback settles.
 
 #### Returns
 
-`Promise`\<`T`\>
-
 The callback's result.
 
 #### Throws
@@ -212,9 +186,7 @@ The callback's result.
 
 ### throwIfClosed()
 
-```ts
-throwIfClosed(): void;
-```
+> **throwIfClosed**(): `void`
 
 Throws the close reason if the mutex has been closed.
 
@@ -222,15 +194,11 @@ Throws the close reason if the mutex has been closed.
 
 ### tryLock()
 
-```ts
-tryLock(): boolean;
-```
+> **tryLock**(): `boolean`
 
 Tries to lock immediately without waiting.
 
 #### Returns
-
-`boolean`
 
 Whether the lock was acquired. Release it with [unlock](#unlock).
 
@@ -244,9 +212,7 @@ Whether the lock was acquired. Release it with [unlock](#unlock).
 
 ### unlock()
 
-```ts
-unlock(): void;
-```
+> **unlock**(): `void`
 
 Releases a manually acquired lock. May be called after closure.
 

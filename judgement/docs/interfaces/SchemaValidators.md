@@ -10,13 +10,7 @@
 
 ### as()
 
-```ts
-as<K>(
-   type, 
-   data, 
-   source?
-): TypeMap[K];
-```
+> **as**\<`K`\>(`type`, `data`, `source?`): `TypeMap`\[`K`\]
 
 #### Type Parameters
 
@@ -36,9 +30,7 @@ as<K>(
 
 ### is()
 
-```ts
-is<K>(type, data): data is TypeMap[K];
-```
+> **is**\<`K`\>(`type`, `data`): `data is TypeMap[K]`
 
 #### Type Parameters
 

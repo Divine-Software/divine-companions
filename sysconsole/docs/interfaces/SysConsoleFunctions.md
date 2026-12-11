@@ -21,9 +21,7 @@
 
 ### set()
 
-```ts
-set(options?): this;
-```
+> **set**(`options?`): `this`
 
 #### Parameters
 
@@ -35,9 +33,7 @@ set(options?): this;
 
 ### syslogFunctions()
 
-```ts
-syslogFunctions(highestLevel?): Partial<SyslogFunctions>;
-```
+> **syslogFunctions**(`highestLevel?`): `Partial`\<[`SyslogFunctions`](../type-aliases/SyslogFunctions.md)\>
 
 #### Parameters
 

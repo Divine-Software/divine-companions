@@ -1,4 +1,4 @@
-// A TypeDoc markdown theme that renders `@throws` tags as tables and leaves out sections that repeat the code block
+// A TypeDoc markdown theme that renders `@throws` tags as tables and leaves out sections that repeat the member
 // signatures.
 import { MarkdownTheme, MarkdownThemeContext } from 'typedoc-plugin-markdown';
 
@@ -43,12 +43,19 @@ class CompactThemeContext extends MarkdownThemeContext {
                 ].filter((md) => md.trim()).join('\n\n');
             },
 
-            // Only keep "Returns" if it describes the value or expands the type beyond the signature
-            signatureReturns: (model, options) =>
-                model.comment?.getTag('@returns') || model.type?.declaration ||
-                (model.type && this.helpers.hasUsefulTypeDetails(model.type))
-                    ? signatureReturns(model, options)
-                    : '',
+            // Only keep "Returns" if it describes the value or expands the type beyond the signature, and don't repeat
+            // a type that the signature already shows
+            signatureReturns: (model, options) => {
+                const returns = model.comment?.getTag('@returns');
+
+                if (model.type?.declaration || (model.type && this.helpers.hasUsefulTypeDetails(model.type))) {
+                    return signatureReturns(model, options);
+                } else if (returns) {
+                    return `${'#'.repeat(options.headingLevel)} Returns\n\n${this.helpers.getCommentParts(returns.content)}`;
+                } else {
+                    return '';
+                }
+            },
 
             // Skip "Inherited from", "Overrides" and "Implementation of", which often point to internal types
             inheritance: () => '',

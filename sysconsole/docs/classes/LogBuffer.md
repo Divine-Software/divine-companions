@@ -8,21 +8,13 @@
 
 ### Constructor
 
-```ts
-new LogBuffer(): LogBuffer;
-```
+> **new LogBuffer**(): `LogBuffer`
 
 ## Methods
 
 ### \_write()
 
-```ts
-_write(
-   chunk, 
-   _encoding, 
-   callback
-): void;
-```
+> **\_write**(`chunk`, `_encoding`, `callback`): `void`
 
 #### Parameters
 
@@ -36,6 +28,4 @@ _write(
 
 ### getAndClear()
 
-```ts
-getAndClear(): string;
-```
+> **getAndClear**(): `string`

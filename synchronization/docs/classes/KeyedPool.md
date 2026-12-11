@@ -57,9 +57,7 @@ function fetchText(url: URL): Promise<string> {
 
 ### Constructor
 
-```ts
-new KeyedPool<K, V>(_factory): KeyedPool<K, V>;
-```
+> **new KeyedPool**\<`K`, `V`\>(`_factory`): `KeyedPool`\<`K`, `V`\>
 
 Creates a pool without creating any values.
 
@@ -75,9 +73,7 @@ Creates a pool without creating any values.
 
 #### Get Signature
 
-```ts
-get closed(): boolean;
-```
+> **get** **closed**(): `boolean`
 
 Whether the pool has been closed to new callbacks.
 
@@ -87,9 +83,7 @@ Whether the pool has been closed to new callbacks.
 
 #### Get Signature
 
-```ts
-get size(): number;
-```
+> **get** **size**(): `number`
 
 The number of keys with at least one active callback, including callbacks still settling after closure.
 
@@ -97,9 +91,7 @@ The number of keys with at least one active callback, including callbacks still 
 
 ### \[dispose\]()
 
-```ts
-[dispose](): void;
-```
+> **\[dispose\]**(): `void`
 
 Closes the pool with the default close reason.
 
@@ -107,9 +99,7 @@ Closes the pool with the default close reason.
 
 ### close()
 
-```ts
-close(reason?): void;
-```
+> **close**(`reason?`): `void`
 
 Rejects new calls to [with](#with) and closes active values without waiting for callbacks.
 
@@ -132,9 +122,7 @@ still closes its value when it settles, so values must tolerate being closed aga
 
 ### throwIfClosed()
 
-```ts
-throwIfClosed(): void;
-```
+> **throwIfClosed**(): `void`
 
 Throws the close reason if the pool has been closed.
 
@@ -142,9 +130,7 @@ Throws the close reason if the pool has been closed.
 
 ### with()
 
-```ts
-with<T>(key, callback): Promise<T>;
-```
+> **with**\<`T`\>(`key`, `callback`): `Promise`\<`T`\>
 
 Runs a callback with the value for a key, creating the value if no callback is using it yet.
 
@@ -162,8 +148,6 @@ Runs a callback with the value for a key, creating the value if no callback is u
 | `callback` | (`value`) => `T` \| `PromiseLike`\<`T`\> | Uses the value. Return or await all work that depends on it before the callback settles. |
 
 #### Returns
-
-`Promise`\<`T`\>
 
 A promise that resolves to the callback's result after releasing its use of the value.
 

@@ -40,8 +40,6 @@
 
 #### Get Signature
 
-```ts
-get value(): T | undefined;
-```
+> **get** **value**(): `T` \| `undefined`
 
 The latest value sent, or the initial value before the first notification.

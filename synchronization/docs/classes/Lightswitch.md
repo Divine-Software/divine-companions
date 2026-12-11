@@ -30,9 +30,7 @@ The lightswitch pattern in [The Little Book of Semaphores](https://greenteapress
 
 ### Constructor
 
-```ts
-new Lightswitch(_semaphore): Lightswitch;
-```
+> **new Lightswitch**(`_semaphore`): `Lightswitch`
 
 #### Parameters
 
@@ -44,15 +42,11 @@ new Lightswitch(_semaphore): Lightswitch;
 
 ### acquire()
 
-```ts
-acquire(): Promise<Disposable>;
-```
+> **acquire**(): `Promise`\<`Disposable`\>
 
 Joins the group and waits for its shared permit.
 
 #### Returns
-
-`Promise`\<`Disposable`\>
 
 A guard that leaves the group once when disposed.
 
@@ -66,9 +60,7 @@ A guard that leaves the group once when disposed.
 
 ### lock()
 
-```ts
-lock(): Promise<void>;
-```
+> **lock**(): `Promise`\<`void`\>
 
 Joins the group and waits for its shared permit. Pair every successful call with
 [unlock](#unlock).
@@ -83,9 +75,7 @@ Joins the group and waits for its shared permit. Pair every successful call with
 
 ### unlock()
 
-```ts
-unlock(): void;
-```
+> **unlock**(): `void`
 
 Leaves the group, returning its shared permit if this is the last caller.
 

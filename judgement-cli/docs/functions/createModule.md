@@ -1,12 +1,6 @@
 # Function: createModule()
 
-```ts
-function createModule(
-   schema, 
-   typeMaps, 
-   cwd
-): string;
-```
+> **createModule**(`schema`, `typeMaps`, `cwd`): `string`
 
 ## Parameters
 

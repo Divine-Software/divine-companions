@@ -29,9 +29,7 @@ await pending;
 
 ### Constructor
 
-```ts
-new Condition(): Condition;
-```
+> **new Condition**(): `Condition`
 
 ## Accessors
 
@@ -39,9 +37,7 @@ new Condition(): Condition;
 
 #### Get Signature
 
-```ts
-get closed(): boolean;
-```
+> **get** **closed**(): `boolean`
 
 Whether the condition has been closed.
 
@@ -49,9 +45,7 @@ Whether the condition has been closed.
 
 ### \[dispose\]()
 
-```ts
-[dispose](): void;
-```
+> **\[dispose\]**(): `void`
 
 Closes the condition with the default close reason.
 
@@ -59,9 +53,7 @@ Closes the condition with the default close reason.
 
 ### close()
 
-```ts
-close(reason?): void;
-```
+> **close**(`reason?`): `void`
 
 Rejects pending and future waits.
 
@@ -75,9 +67,7 @@ Rejects pending and future waits.
 
 ### notify()
 
-```ts
-notify(): boolean;
-```
+> **notify**(): `boolean`
 
 Wakes one pending waiter. Returns `false` if there are no waiters or the condition is closed.
 
@@ -85,9 +75,7 @@ Wakes one pending waiter. Returns `false` if there are no waiters or the conditi
 
 ### notifyAll()
 
-```ts
-notifyAll(): boolean;
-```
+> **notifyAll**(): `boolean`
 
 Wakes all pending waiters. Returns whether any waiter was woken.
 
@@ -95,9 +83,7 @@ Wakes all pending waiters. Returns whether any waiter was woken.
 
 ### throwIfClosed()
 
-```ts
-throwIfClosed(): void;
-```
+> **throwIfClosed**(): `void`
 
 Throws the close reason if the condition has been closed.
 
@@ -107,9 +93,7 @@ Throws the close reason if the condition has been closed.
 
 #### Call Signature
 
-```ts
-wait(options?): Promise<true>;
-```
+> **wait**(`options?`): `Promise`\<`true`\>
 
 Waits for a future notification without a timeout.
 
@@ -121,8 +105,6 @@ Waits for a future notification without a timeout.
 
 ##### Returns
 
-`Promise`\<`true`\>
-
 `true` when notified.
 
 ##### Throws
@@ -133,9 +115,7 @@ Waits for a future notification without a timeout.
 
 #### Call Signature
 
-```ts
-wait(timeout): Promise<boolean>;
-```
+> **wait**(`timeout`): `Promise`\<`boolean`\>
 
 Waits for a future notification, with an optional timeout.
 
@@ -146,8 +126,6 @@ Waits for a future notification, with an optional timeout.
 | `timeout` | `number` \| [`WaitOptions`](../interfaces/WaitOptions.md) \| `undefined` | Milliseconds to wait, or options for timeout and cancellation. |
 
 ##### Returns
-
-`Promise`\<`boolean`\>
 
 `true` when notified, or `false` on timeout.
 

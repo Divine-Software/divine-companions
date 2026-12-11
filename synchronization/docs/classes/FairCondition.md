@@ -24,9 +24,7 @@ console.log(woken); // ['a1', 'b1', 'a2']: flow b is not stuck behind flow a
 
 ### Constructor
 
-```ts
-new FairCondition(): FairCondition;
-```
+> **new FairCondition**(): `FairCondition`
 
 ## Accessors
 
@@ -34,9 +32,7 @@ new FairCondition(): FairCondition;
 
 #### Get Signature
 
-```ts
-get closed(): boolean;
-```
+> **get** **closed**(): `boolean`
 
 Whether the condition has been closed.
 
@@ -44,9 +40,7 @@ Whether the condition has been closed.
 
 ### \[dispose\]()
 
-```ts
-[dispose](): void;
-```
+> **\[dispose\]**(): `void`
 
 Closes the condition with the default close reason.
 
@@ -54,9 +48,7 @@ Closes the condition with the default close reason.
 
 ### close()
 
-```ts
-close(reason?): void;
-```
+> **close**(`reason?`): `void`
 
 Rejects pending and future waits.
 
@@ -70,9 +62,7 @@ Rejects pending and future waits.
 
 ### notify()
 
-```ts
-notify(): boolean;
-```
+> **notify**(): `boolean`
 
 Wakes one pending waiter. Returns `false` if there are no waiters or the condition is closed.
 
@@ -80,9 +70,7 @@ Wakes one pending waiter. Returns `false` if there are no waiters or the conditi
 
 ### notifyAll()
 
-```ts
-notifyAll(): boolean;
-```
+> **notifyAll**(): `boolean`
 
 Wakes all pending waiters. Returns whether any waiter was woken.
 
@@ -90,9 +78,7 @@ Wakes all pending waiters. Returns whether any waiter was woken.
 
 ### throwIfClosed()
 
-```ts
-throwIfClosed(): void;
-```
+> **throwIfClosed**(): `void`
 
 Throws the close reason if the condition has been closed.
 
@@ -102,9 +88,7 @@ Throws the close reason if the condition has been closed.
 
 #### Call Signature
 
-```ts
-wait(id, options?): Promise<true>;
-```
+> **wait**(`id`, `options?`): `Promise`\<`true`\>
 
 Waits for a future notification without a timeout.
 
@@ -117,8 +101,6 @@ Waits for a future notification without a timeout.
 
 ##### Returns
 
-`Promise`\<`true`\>
-
 `true` when notified.
 
 ##### Throws
@@ -130,9 +112,7 @@ Waits for a future notification without a timeout.
 
 #### Call Signature
 
-```ts
-wait(id, timeout): Promise<boolean>;
-```
+> **wait**(`id`, `timeout`): `Promise`\<`boolean`\>
 
 Waits for a future notification, with an optional timeout.
 
@@ -144,8 +124,6 @@ Waits for a future notification, with an optional timeout.
 | `timeout` | `number` \| [`WaitOptions`](../interfaces/WaitOptions.md) \| `undefined` | Milliseconds to wait, or options for timeout and cancellation. |
 
 ##### Returns
-
-`Promise`\<`boolean`\>
 
 `true` when notified, or `false` on timeout.
 
