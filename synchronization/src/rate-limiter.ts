@@ -1,6 +1,5 @@
 import { Condition, type WaitOptions } from './condition';
-import { Symbol_dispose } from './private/disposable';
-import { waitOptions } from './private/options';
+import { getOrInsert, Symbol_dispose, waitOptions } from './private/utils';
 
 /**
  * Configures one continuously refilled token bucket per key.
@@ -40,17 +39,6 @@ interface Entry {
 /** @internal */
 interface Bucket {
     debt: number;
-}
-
-function getOrCreateEntry<K>(entries: Map<K, Entry>, key: K, updated: number): Entry {
-    let entry = entries.get(key);
-
-    if (!entry) {
-        entry = { updated, buckets: [] };
-        entries.set(key, entry);
-    }
-
-    return entry;
 }
 
 // Debt is stored in hit-milliseconds: a charge adds cost × period and it drains by limit per millisecond,
@@ -387,7 +375,7 @@ class RateLimit<K> {
 
     private _take(now: number): RateLimitRefund {
         const { rules, entries, condition } = this._state;
-        const  entry = getOrCreateEntry(entries, this._key, now);
+        const  entry = getOrInsert(entries, this._key, () => ({ updated: now, buckets: [] }));
         let refunded = false;
 
         this._updateDebt(entry, now);

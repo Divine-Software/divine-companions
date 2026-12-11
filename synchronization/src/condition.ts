@@ -1,6 +1,5 @@
 import { type DRRData, DRRQueue } from './drr-queue';
-import { Symbol_dispose } from './private/disposable';
-import { waitOptions } from './private/options';
+import { Symbol_dispose, waitOptions } from './private/utils';
 import { Deque, type NonBlockingQueue } from './private/queue';
 
 /** Options for a wait that can time out, be cancelled, or both. */
@@ -235,6 +234,7 @@ export class Signal<T> extends SignalBase<T, Waiter<T>> {
  * Like {@link Signal}, but selects pending waiters round-robin across active flows, in arrival order within a flow.
  *
  * @template T  The type of the values sent. A notification cannot send `undefined`.
+ * @template F  The type of the flow IDs. Defaults to `string`.
  *
  * @example
  * ```ts
@@ -251,40 +251,32 @@ export class Signal<T> extends SignalBase<T, Waiter<T>> {
  * console.log(await a1, await b1, await a2); // first second third
  * ```
  */
-export class FairSignal<T> extends SignalBase<T, DRRData<Waiter<T>>> {
+export class FairSignal<T, F = string> extends SignalBase<T, DRRData<Waiter<T>, F>> {
     /** @param initial  The value exposed before the first notification, if any. */
     constructor(initial?: T) {
-        super(initial, new DRRQueue<Waiter<T>>());
+        super(initial, new DRRQueue<Waiter<T>, F>());
     }
 
     /**
      * Waits for a future notification without a timeout.
      *
-     * @param  id           The flow ID used to schedule this waiter.
-     * @param  options      An optional abort signal.
-     * @throws {TypeError}  Rejects if `id` is not a string.
-     * @throws {unknown}    Rejects with the close reason or the abort reason.
-     * @returns             The value sent by the notification.
+     * @param  id         The flow ID used to schedule this waiter.
+     * @param  options    An optional abort signal.
+     * @throws {unknown}  Rejects with the close reason or the abort reason.
+     * @returns           The value sent by the notification.
      */
-    wait(id: string, options?: UntimedWaitOptions): Promise<T>;
+    wait(id: F, options?: UntimedWaitOptions): Promise<T>;
     /**
      * Waits for a future notification, with an optional timeout.
      *
-     * @param  id           The flow ID used to schedule this waiter.
-     * @param  timeout      Milliseconds to wait, or options for timeout and cancellation.
-     * @throws {TypeError}  Rejects if `id` is not a string.
-     * @throws {unknown}    Rejects with the close reason or the abort reason.
-     * @returns             The value sent by the notification, or `undefined` on timeout.
+     * @param  id         The flow ID used to schedule this waiter.
+     * @param  timeout    Milliseconds to wait, or options for timeout and cancellation.
+     * @throws {unknown}  Rejects with the close reason or the abort reason.
+     * @returns           The value sent by the notification, or `undefined` on timeout.
      */
-    wait(id: string, timeout: number | WaitOptions | undefined): Promise<T | undefined>;
-    wait(id: string, timeout?: number | WaitOptions): Promise<T | undefined> {
-        return this._wait((w) => {
-            if (typeof id !== 'string') {
-                throw new TypeError(`Flow ID must be a string; got ${typeof id}`);
-            }
-
-            return ({ id, data: w, size: 1 })
-        }, timeout);
+    wait(id: F, timeout: number | WaitOptions | undefined): Promise<T | undefined>;
+    wait(id: F, timeout?: number | WaitOptions): Promise<T | undefined> {
+        return this._wait((w) => ({ id, data: w, size: 1 }), timeout);
     }
 }
 
@@ -374,6 +366,8 @@ export class Condition {
 /**
  * Like {@link Condition}, but selects pending waiters round-robin across active flows, in arrival order within a flow.
  *
+ * @template F  The type of the flow IDs. Defaults to `string`.
+ *
  * @example
  * ```ts
  * import { FairCondition } from '@divine/synchronization';
@@ -391,8 +385,8 @@ export class Condition {
  * console.log(woken); // ['a1', 'b1', 'a2']: flow b is not stuck behind flow a
  * ```
  */
-export class FairCondition {
-    private _signal = new FairSignal<true>();
+export class FairCondition<F = string> {
+    private _signal = new FairSignal<true, F>();
 
     /** Whether the condition has been closed. */
     get closed(): boolean {
@@ -431,24 +425,22 @@ export class FairCondition {
     /**
      * Waits for a future notification without a timeout.
      *
-     * @param  id           The flow ID used to schedule this waiter.
-     * @param  options      An optional abort signal.
-     * @throws {TypeError}  Rejects if `id` is not a string.
-     * @throws {unknown}    Rejects with the close reason or the abort reason.
-     * @returns             `true` when notified.
+     * @param  id         The flow ID used to schedule this waiter.
+     * @param  options    An optional abort signal.
+     * @throws {unknown}  Rejects with the close reason or the abort reason.
+     * @returns           `true` when notified.
      */
-    wait(id: string, options?: UntimedWaitOptions): Promise<true>;
+    wait(id: F, options?: UntimedWaitOptions): Promise<true>;
     /**
      * Waits for a future notification, with an optional timeout.
      *
-     * @param  id           The flow ID used to schedule this waiter.
-     * @param  timeout      Milliseconds to wait, or options for timeout and cancellation.
-     * @throws {TypeError}  Rejects if `id` is not a string.
-     * @throws {unknown}    Rejects with the close reason or the abort reason.
-     * @returns             `true` when notified, or `false` on timeout.
+     * @param  id         The flow ID used to schedule this waiter.
+     * @param  timeout    Milliseconds to wait, or options for timeout and cancellation.
+     * @throws {unknown}  Rejects with the close reason or the abort reason.
+     * @returns           `true` when notified, or `false` on timeout.
      */
-    wait(id: string, timeout: number | WaitOptions | undefined): Promise<boolean>;
-    wait(id: string, timeout?: number | WaitOptions): Promise<boolean> {
+    wait(id: F, timeout: number | WaitOptions | undefined): Promise<boolean>;
+    wait(id: F, timeout?: number | WaitOptions): Promise<boolean> {
         return this._signal.wait(id, timeout).then((value) => value !== undefined);
     }
 }

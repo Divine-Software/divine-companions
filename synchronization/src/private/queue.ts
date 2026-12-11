@@ -1,7 +1,6 @@
 import Denque from 'denque';
 import { Condition, type UntimedWaitOptions, type WaitOptions } from '../condition';
-import { Symbol_dispose } from './disposable';
-import { waitOptions } from './options';
+import { Symbol_dispose, waitOptions } from './utils';
 
 /** @internal */
 export interface NonBlockingQueue<T, W> {

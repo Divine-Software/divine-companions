@@ -68,6 +68,7 @@ describe('KeyedPool', () => {
 
         await started.promise;
         pool.close(new Error('shutting down'));
+        pool.close(new Error('ignored'));
 
         await expect(waiter).rejects.toThrow('shutting down');
         await expect(pool.with('k', () => {})).rejects.toThrow('shutting down');

@@ -1,4 +1,4 @@
-# Class: FairPubSub\<T\>
+# Class: FairPubSub\<T, F\>
 
 Like [PubSub](PubSub.md), but schedules messages by flow within each subscriber's buffer using deficit round robin.
 
@@ -29,15 +29,16 @@ M. Shreedhar and George Varghese,
 
 ## Type Parameters
 
-| Type Parameter | Description |
-| ------ | ------ |
-| <a id="type-parameter-t"></a> `T` | The type of the published payloads. Payloads cannot be `undefined`. |
+| Type Parameter | Default type | Description |
+| ------ | ------ | ------ |
+| <a id="type-parameter-t"></a> `T` | - | The type of the published payloads. Payloads cannot be `undefined`. |
+| <a id="type-parameter-f"></a> `F` | `string` | The type of the flow IDs. Defaults to `string`. |
 
 ## Constructors
 
 ### Constructor
 
-> **new FairPubSub**\<`T`\>(`_capacity?`): `FairPubSub`\<`T`\>
+> **new FairPubSub**\<`T`, `F`\>(`_capacity?`): `FairPubSub`\<`T`, `F`\>
 
 #### Parameters
 

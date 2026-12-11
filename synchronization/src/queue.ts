@@ -54,6 +54,7 @@ export class Queue<T> extends BlockingQueue<T, T> {
  * notified round-robin across flows, but a notification does not reserve a slot.
  *
  * @template T  The type of the queued payloads. Payloads cannot be `undefined`.
+ * @template F  The type of the flow IDs. Defaults to `string`.
  *
  * @example
  * ```ts
@@ -69,18 +70,18 @@ export class Queue<T> extends BlockingQueue<T, T> {
  * @see M. Shreedhar and George Varghese,
  *      [Efficient Fair Queuing Using Deficit Round-Robin](http://www.ecs.umass.edu/ece/wolf/courses/ECE697J/papers/DRR.pdf).
  */
-export class FairQueue<T> extends BlockingQueue<T, DRRData<T>> {
-    private _writeCondition = new FairCondition();
+export class FairQueue<T, F = string> extends BlockingQueue<T, DRRData<T, F>> {
+    private _writeCondition = new FairCondition<F>();
 
     /**
      * @param  capacity      The maximum number of buffered items. Defaults to `Number.MAX_SAFE_INTEGER`.
      * @throws {RangeError}  If the capacity is not a positive safe integer.
      */
     constructor(capacity?: number) {
-        super(new DRRQueue<T>(), capacity);
+        super(new DRRQueue<T, F>(), capacity);
     }
 
-    protected _waitForWrite(data: DRRData<T>, options: WaitOptions): Promise<boolean> {
+    protected _waitForWrite(data: DRRData<T, F>, options: WaitOptions): Promise<boolean> {
         return this._writeCondition.wait(data.id, options);
     }
 

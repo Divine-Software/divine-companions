@@ -1,6 +1,5 @@
 import { Condition, FairCondition, type UntimedWaitOptions, type WaitOptions } from './condition';
-import { createDisposable, Symbol_dispose } from './private/disposable';
-import { waitOptions } from './private/options';
+import { createDisposable, Symbol_dispose, waitOptions } from './private/utils';
 
 /**
  * Counts permits for a shared resource. Pending requests are served in arrival order.
@@ -295,6 +294,8 @@ export class Mutex {
  * Like {@link Semaphore}, but serves pending requests round-robin across active flows, in arrival order within
  * each flow. A flow ID is a scheduling key, not a separate permit pool.
  *
+ * @template F  The type of the flow IDs. Defaults to `string`.
+ *
  * @example
  * ```ts
  * import { FairSemaphore } from '@divine/synchronization';
@@ -305,8 +306,8 @@ export class Mutex {
  * }
  * ```
  */
-export class FairSemaphore {
-    private _cond = new FairCondition();
+export class FairSemaphore<F = string> {
+    private _cond = new FairCondition<F>();
 
     /**
      * @param  _value       The initial number of permits.
@@ -353,7 +354,7 @@ export class FairSemaphore {
      * @throws   {unknown}  Rejects with the close reason, abort reason, or callback error.
      * @returns             The callback's result.
      */
-    async protect<T>(id: string, func: () => Promise<T> | T, options?: UntimedWaitOptions): Promise<T> {
+    async protect<T>(id: F, func: () => Promise<T> | T, options?: UntimedWaitOptions): Promise<T> {
         await this.wait(id, { signal: options?.signal });
 
         try {
@@ -389,7 +390,7 @@ export class FairSemaphore {
      * @throws {unknown}  Rejects with the close reason or the abort reason.
      * @returns           `true` once a permit is taken.
      */
-    wait(id: string, options?: UntimedWaitOptions): Promise<true>;
+    wait(id: F, options?: UntimedWaitOptions): Promise<true>;
     /**
      * Takes a permit, with an optional timeout. Return it with {@link FairSemaphore.signal | signal} on success.
      *
@@ -398,8 +399,8 @@ export class FairSemaphore {
      * @throws {unknown}  Rejects with the close reason or the abort reason.
      * @returns           `true` if a permit was taken, or `false` on timeout.
      */
-    wait(id: string, timeout: number | WaitOptions | undefined): Promise<boolean>;
-    async wait(id: string, timeout?: number | WaitOptions): Promise<boolean> {
+    wait(id: F, timeout: number | WaitOptions | undefined): Promise<boolean>;
+    async wait(id: F, timeout?: number | WaitOptions): Promise<boolean> {
         this.throwIfClosed();
         waitOptions(timeout).signal?.throwIfAborted();
 
@@ -425,7 +426,7 @@ export class FairSemaphore {
      * @param  options    An optional abort signal.
      * @throws {unknown}  Rejects with the close reason or the abort reason.
      */
-    acquire(id: string, options?: UntimedWaitOptions): Promise<Disposable>;
+    acquire(id: F, options?: UntimedWaitOptions): Promise<Disposable>;
     /**
      * Takes a permit with an optional timeout.
      *
@@ -434,8 +435,8 @@ export class FairSemaphore {
      * @throws {unknown}  Rejects with the close reason or the abort reason.
      * @returns           A guard that releases the permit once when disposed, or `undefined` on timeout.
      */
-    acquire(id: string, timeout: number | WaitOptions | undefined): Promise<Disposable | undefined>;
-    async acquire(id: string, timeout?: number | WaitOptions): Promise<Disposable | undefined> {
+    acquire(id: F, timeout: number | WaitOptions | undefined): Promise<Disposable | undefined>;
+    async acquire(id: F, timeout?: number | WaitOptions): Promise<Disposable | undefined> {
         return await this.wait(id, timeout)
             ? createDisposable(() => this.signal())
             : undefined;
@@ -453,6 +454,8 @@ export class FairSemaphore {
  * Like {@link Mutex}, but serves pending requests round-robin across active flows, in arrival order within
  * each flow. The single lock is shared across all flows; a flow ID does not identify the holder.
  *
+ * @template F  The type of the flow IDs. Defaults to `string`.
+ *
  * @example
  * ```ts
  * import { FairMutex } from '@divine/synchronization';
@@ -466,8 +469,8 @@ export class FairSemaphore {
  * }
  * ```
  */
-export class FairMutex {
-    private _semaphore = new FairSemaphore(1);
+export class FairMutex<F = string> {
+    private _semaphore = new FairSemaphore<F>(1);
 
     /** {@inheritDoc Mutex.closed} */
     get closed(): boolean {
@@ -499,7 +502,7 @@ export class FairMutex {
      * @throws   {unknown}  Rejects with the close reason, abort reason, or callback error.
      * @returns             The callback's result.
      */
-    protect<T>(id: string, func: () => Promise<T> | T, options?: UntimedWaitOptions): Promise<T> {
+    protect<T>(id: F, func: () => Promise<T> | T, options?: UntimedWaitOptions): Promise<T> {
         return this._semaphore.protect(id, func, options);
     }
 
@@ -521,7 +524,7 @@ export class FairMutex {
      * @throws {unknown}  Rejects with the close reason or the abort reason.
      * @returns           `true` once the lock is acquired.
      */
-    lock(id: string, options?: UntimedWaitOptions): Promise<true>;
+    lock(id: F, options?: UntimedWaitOptions): Promise<true>;
     /**
      * Takes the lock, with an optional timeout. Release it with {@link FairMutex.unlock | unlock} on success.
      *
@@ -530,8 +533,8 @@ export class FairMutex {
      * @throws {unknown}  Rejects with the close reason or the abort reason.
      * @returns           `true` if the lock was acquired, or `false` on timeout.
      */
-    lock(id: string, timeout: number | WaitOptions | undefined): Promise<boolean>;
-    lock(id: string, timeout?: number | WaitOptions): Promise<boolean> {
+    lock(id: F, timeout: number | WaitOptions | undefined): Promise<boolean>;
+    lock(id: F, timeout?: number | WaitOptions): Promise<boolean> {
         return this._semaphore.wait(id, timeout);
     }
 
@@ -542,7 +545,7 @@ export class FairMutex {
      * @param  options    An optional abort signal.
      * @throws {unknown}  Rejects with the close reason or the abort reason.
      */
-    acquire(id: string, options?: UntimedWaitOptions): Promise<Disposable>;
+    acquire(id: F, options?: UntimedWaitOptions): Promise<Disposable>;
     /**
      * Takes the lock with an optional timeout.
      *
@@ -551,8 +554,8 @@ export class FairMutex {
      * @throws {unknown}  Rejects with the close reason or the abort reason.
      * @returns           A guard that unlocks once when disposed, or `undefined` on timeout.
      */
-    acquire(id: string, timeout: number | WaitOptions | undefined): Promise<Disposable | undefined>;
-    acquire(id: string, timeout?: number | WaitOptions): Promise<Disposable | undefined> {
+    acquire(id: F, timeout: number | WaitOptions | undefined): Promise<Disposable | undefined>;
+    acquire(id: F, timeout?: number | WaitOptions): Promise<Disposable | undefined> {
         return this._semaphore.acquire(id, timeout);
     }
 

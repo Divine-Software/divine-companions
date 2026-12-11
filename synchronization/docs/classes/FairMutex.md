@@ -1,4 +1,4 @@
-# Class: FairMutex
+# Class: FairMutex\<F\>
 
 Like [Mutex](Mutex.md), but serves pending requests round-robin across active flows, in arrival order within
 each flow. The single lock is shared across all flows; a flow ID does not identify the holder.
@@ -17,11 +17,17 @@ async function append(file: FileHandle, tenantId: string, text: string): Promise
 }
 ```
 
+## Type Parameters
+
+| Type Parameter | Default type | Description |
+| ------ | ------ | ------ |
+| <a id="type-parameter-f"></a> `F` | `string` | The type of the flow IDs. Defaults to `string`. |
+
 ## Constructors
 
 ### Constructor
 
-> **new FairMutex**(): `FairMutex`
+> **new FairMutex**\<`F`\>(): `FairMutex`\<`F`\>
 
 ## Accessors
 
@@ -55,7 +61,7 @@ Takes the lock without a timeout and returns a guard that unlocks it once when d
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `id` | `string` | The flow ID used when the request must wait. |
+| `id` | `F` | The flow ID used when the request must wait. |
 | `options?` | [`UntimedWaitOptions`](../interfaces/UntimedWaitOptions.md) | An optional abort signal. |
 
 ##### Throws
@@ -74,7 +80,7 @@ Takes the lock with an optional timeout.
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `id` | `string` | The flow ID used when the request must wait. |
+| `id` | `F` | The flow ID used when the request must wait. |
 | `timeout` | `number` \| [`WaitOptions`](../interfaces/WaitOptions.md) \| `undefined` | Milliseconds to wait, or options for timeout and cancellation. |
 
 ##### Returns
@@ -115,7 +121,7 @@ Takes the lock, waiting if necessary. Release it with [unlock](#unlock).
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `id` | `string` | The flow ID used when the request must wait. |
+| `id` | `F` | The flow ID used when the request must wait. |
 | `options?` | [`UntimedWaitOptions`](../interfaces/UntimedWaitOptions.md) | An optional abort signal. |
 
 ##### Returns
@@ -138,7 +144,7 @@ Takes the lock, with an optional timeout. Release it with [unlock](#unlock) on s
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `id` | `string` | The flow ID used when the request must wait. |
+| `id` | `F` | The flow ID used when the request must wait. |
 | `timeout` | `number` \| [`WaitOptions`](../interfaces/WaitOptions.md) \| `undefined` | Milliseconds to wait, or options for timeout and cancellation. |
 
 ##### Returns
@@ -169,7 +175,7 @@ Runs a callback with the lock held and releases it when the callback settles.
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `id` | `string` | The flow ID used when the request must wait. |
+| `id` | `F` | The flow ID used when the request must wait. |
 | `func` | () => `T` \| `Promise`\<`T`\> | The work that needs exclusive access. |
 | `options?` | [`UntimedWaitOptions`](../interfaces/UntimedWaitOptions.md) | An optional abort signal for acquisition only. |
 

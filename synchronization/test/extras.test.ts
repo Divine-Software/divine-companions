@@ -318,6 +318,7 @@ describe('ReadWriteLock', () => {
             rw.close(reason);
 
             expect(rw.closed).toBe(true);
+            expect(() => rw.throwIfClosed()).toThrow(reason);
             await expect(writer).rejects.toBe(reason);
             await expect(reader).rejects.toBe(reason);
             await expect(rw.protectReader(() => 'late')).rejects.toBe(reason);

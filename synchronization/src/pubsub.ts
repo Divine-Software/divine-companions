@@ -1,8 +1,7 @@
 import { type DRRData } from './drr-queue';
 import { type UntimedWaitOptions, type WaitOptions } from './condition';
-import { Symbol_dispose } from './private/disposable';
 import { type BlockingQueue } from './private/queue';
-import { waitOptions } from './private/options';
+import { Symbol_dispose, waitOptions } from './private/utils';
 import { FairQueue, Queue } from './queue';
 
 /** @internal */
@@ -285,6 +284,7 @@ export class PubSub<T> extends PubSubBase<T, T> {
  * flow keep their order, and capacity counts messages across all flows in each subscription.
  *
  * @template T  The type of the published payloads. Payloads cannot be `undefined`.
+ * @template F  The type of the flow IDs. Defaults to `string`.
  *
  * @example
  * ```ts
@@ -305,8 +305,8 @@ export class PubSub<T> extends PubSubBase<T, T> {
  * @see M. Shreedhar and George Varghese,
  *      [Efficient Fair Queuing Using Deficit Round-Robin](http://www.ecs.umass.edu/ece/wolf/courses/ECE697J/papers/DRR.pdf).
  */
-export class FairPubSub<T> extends PubSubBase<T, DRRData<T>> {
-    protected override _createQueue(filter: (value: T) => boolean): SubscriberQueue<T, DRRData<T>> {
-        return new SubscriberQueue(new FairQueue<T>(this._capacity), (data) => data.data, filter);
+export class FairPubSub<T, F = string> extends PubSubBase<T, DRRData<T, F>> {
+    protected override _createQueue(filter: (value: T) => boolean): SubscriberQueue<T, DRRData<T, F>> {
+        return new SubscriberQueue(new FairQueue<T, F>(this._capacity), (data) => data.data, filter);
     }
 }

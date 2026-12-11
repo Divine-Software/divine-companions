@@ -28,9 +28,6 @@ queues.forEach(([name, createQueue]) => describe(name, () => {
         expect(q.shift()).toBe(undefined);
         expect(q.length).toBe(0);
 
-        const invalidId = () => q.push({ id: 0 as any, data: 0, size: 0 });
-        expect(invalidId).toThrow(TypeError);
-        expect(invalidId).toThrow(`Flow ID must be a string; got number`);
         const undefinedData = () => q.push({ id: '', data: undefined as any, size: 0 });
         expect(undefinedData).toThrow(TypeError);
         expect(undefinedData).toThrow(`Queue cannot contain 'undefined' elements`);
@@ -154,7 +151,7 @@ describe('DRRQueue deficit', () => {
 describe('DRRQueue flows', () => {
     it('forgets flows once they are empty', () => {
         const q = new DRRQueue<number>();
-        const flowIds = () => Object.keys((q as unknown as { _flows: object })._flows);
+        const flowIds = () => [...(q as unknown as { _flows: Map<string, unknown> })._flows.keys()];
 
         for (let i = 0; i < 100; ++i) {
             q.push({ id: `flow${i}`, data: i, size: 1 });
@@ -172,5 +169,20 @@ describe('DRRQueue flows', () => {
         expect(q.retain(() => false)).toBe(1);
         expect(flowIds()).toEqual([]);
         expect(q.length).toBe(0);
+    });
+
+    it('supports non-string flow IDs', () => {
+        const q = new DRRQueue<string, number>();
+        q.push({ id: 1, data: '1a', size: 1 });
+        q.push({ id: 1, data: '1b', size: 1 });
+        q.push({ id: 2, data: '2a', size: 1 });
+
+        expect([q.shift(), q.shift(), q.shift(), q.shift()]).toEqual(['1a', '2a', '1b', undefined]);
+    });
+
+    it('rejects invalid quantum sizes', () => {
+        for (const quantum of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+            expect(() => new DRRQueue(quantum)).toThrow(RangeError);
+        }
     });
 });

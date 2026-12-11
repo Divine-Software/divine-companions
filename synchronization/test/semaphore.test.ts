@@ -57,6 +57,11 @@ async function stressTest(mutex: Mutex | FairMutex , lock: lockCB, protect: prot
 describe('Mutex', () => {
     it('supports basic locking', async () => {
        await basicFunctions(new Mutex(), (mutex: any, timeout?: number) => (mutex as Mutex).lock(timeout));
+
+       const mutex = new Mutex();
+       const reason = new Error('closed');
+       mutex.close(reason);
+       expect(() => mutex.throwIfClosed()).toThrow(reason);
     });
 
     it('protects concurrent operations', { timeout: 15000 }, async () => {
@@ -82,8 +87,11 @@ describe('FairMutex', () => {
         await mutex.lock('owner');
         let waiterAcquired = false;
         const waiter = mutex.lock('waiting').then(() => { waiterAcquired = true; });
+        const controller = new AbortController();
+        const failed = mutex.protect('aborted', () => {}, { signal: controller.signal });
 
-        await expect(mutex.protect(1 as any, () => {})).rejects.toThrow(TypeError);
+        controller.abort(new TypeError('aborted'));
+        await expect(failed).rejects.toThrow(TypeError);
         await new Promise<void>((resolve) => setImmediate(resolve));
         expect(waiterAcquired).toBe(false);
 
@@ -95,6 +103,11 @@ describe('FairMutex', () => {
 
     it('supports basic locking', async () => {
         await basicFunctions(new FairMutex(), (mutex: any, timeout?: number) => (mutex as FairMutex).lock('id', timeout));
+
+        const mutex = new FairMutex();
+        const reason = new Error('closed');
+        mutex.close(reason);
+        expect(() => mutex.throwIfClosed()).toThrow(reason);
     });
 
     it('protects concurrent operations', { timeout: 15000 }, async () => {
@@ -152,8 +165,11 @@ describe('FairSemaphore', () => {
         const semaphore = new FairSemaphore(1);
         await semaphore.wait('owner');
         const waiter = semaphore.wait('waiting');
+        const controller = new AbortController();
+        const rejected = semaphore.wait('aborted', { signal: controller.signal });
 
-        await expect(semaphore.wait(1 as any)).rejects.toThrow(TypeError);
+        controller.abort(new TypeError('aborted'));
+        await expect(rejected).rejects.toThrow(TypeError);
         semaphore.signal();
         expect(await waiter).toBe(true);
         semaphore.signal();
