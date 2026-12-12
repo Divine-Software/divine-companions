@@ -90,13 +90,20 @@ abstract class SignalBase<T, W> {
 
         this._value = value;
 
-        for (let waiter = this._waiters.shift(); waiter; waiter = this._waiters.shift()) {
-            if (!waiter.aborted) {
-                waiter.callback(value);
-                return true;
-            } else {
-                --this._aborted;
-            }
+        const waiter = this._aborted > 0
+            ? this._waiters.shift((w) => {
+                if (w.aborted) {
+                    --this._aborted;
+                    return false;
+                } else {
+                    return true;
+                }
+            })
+            : this._waiters.shift();
+
+        if (waiter) {
+            waiter.callback(value);
+            return true;
         }
 
         return false;

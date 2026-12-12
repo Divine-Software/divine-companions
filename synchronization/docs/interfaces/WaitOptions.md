@@ -5,6 +5,7 @@ Options for a wait that can time out, be cancelled, or both.
 ## Extended by
 
 - [`UntimedWaitOptions`](UntimedWaitOptions.md)
+- [`ShiftOptions`](ShiftOptions.md)
 
 ## Properties
 

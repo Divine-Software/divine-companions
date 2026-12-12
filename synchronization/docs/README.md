@@ -27,6 +27,8 @@
 - [Closable](interfaces/Closable.md)
 - [DRRData](interfaces/DRRData.md)
 - [RateLimitRule](interfaces/RateLimitRule.md)
+- [ShiftOptions](interfaces/ShiftOptions.md)
+- [UntimedShiftOptions](interfaces/UntimedShiftOptions.md)
 - [UntimedWaitOptions](interfaces/UntimedWaitOptions.md)
 - [WaitOptions](interfaces/WaitOptions.md)
 
@@ -35,6 +37,26 @@
 - [RateLimitRefund](type-aliases/RateLimitRefund.md)
 
 ## Accessors
+
+### closed
+
+#### Get Signature
+
+> **get** **closed**(): `boolean`
+
+Whether the queue has been closed to writes. Buffered items may still be read.
+
+***
+
+### length
+
+#### Get Signature
+
+> **get** **length**(): `number`
+
+The number of buffered items.
+
+***
 
 ### value
 

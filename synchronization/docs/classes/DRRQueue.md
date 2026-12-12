@@ -104,6 +104,16 @@ The number of removed items.
 
 ### shift()
 
-> **shift**(): `T` \| `undefined`
+> **shift**(`accept?`): `T` \| `undefined`
 
 Removes the next scheduled item and returns its payload, or `undefined` if the queue is empty.
+
+#### Parameters
+
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `accept?` | (`data`) => `boolean` | Optional predicate; items for which it returns `false` are discarded without charging the flow's deficit. |
+
+#### Returns
+
+The next accepted item's payload, or `undefined` if no accepted item remains.

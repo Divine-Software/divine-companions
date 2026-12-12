@@ -200,19 +200,25 @@ The number of removed items.
 
 ### shift()
 
-> **shift**(): `T` \| `undefined`
+> **shift**(`accept?`): `T` \| `undefined`
 
 Removes the next item without waiting, even if the queue has been closed.
 
+#### Parameters
+
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `accept?` | (`data`) => `boolean` | Optional predicate; items for which it returns `false` are discarded without charging flow deficit, waking one blocked writer per removed item. |
+
 #### Returns
 
-The next item, or `undefined` if the queue is open and empty.
+The next accepted item, or `undefined` if the queue is open and has no accepted items.
 
 #### Throws
 
 | Type | Description |
 | ------ | ------ |
-| `unknown` | The close reason if the queue is both closed and empty. |
+| `unknown` | The close reason if the queue is both closed and has no accepted items remaining. |
 
 ***
 
@@ -222,17 +228,17 @@ The next item, or `undefined` if the queue is open and empty.
 
 > **shiftOrWait**(`options?`): `Promise`\<`T`\>
 
-Removes the next item, waiting without a timeout if the queue is empty.
+Removes the next accepted item, waiting without a timeout if necessary.
 
 ##### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `options?` | [`UntimedWaitOptions`](../interfaces/UntimedWaitOptions.md) | An optional abort signal. |
+| `options?` | [`UntimedShiftOptions`](../interfaces/UntimedShiftOptions.md)\<`T`\> \| ((`data`) => `boolean`) | An optional predicate or [UntimedShiftOptions](../interfaces/UntimedShiftOptions.md) for cancellation and filtering. |
 
 ##### Returns
 
-The next item.
+The next accepted item.
 
 ##### Throws
 
@@ -244,17 +250,17 @@ The next item.
 
 > **shiftOrWait**(`timeout`): `Promise`\<`T` \| `undefined`\>
 
-Removes the next item, waiting up to the optional timeout if the queue is empty.
+Removes the next accepted item, waiting up to the optional timeout if necessary.
 
 ##### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `timeout` | `number` \| [`WaitOptions`](../interfaces/WaitOptions.md) \| `undefined` | Milliseconds to wait, or options for timeout and cancellation. |
+| `timeout` | `number` \| [`ShiftOptions`](../interfaces/ShiftOptions.md)\<`T`\> \| `undefined` | Milliseconds to wait, or [ShiftOptions](../interfaces/ShiftOptions.md) for timeout, cancellation, and filtering. |
 
 ##### Returns
 
-The next item, or `undefined` on timeout.
+The next accepted item, or `undefined` on timeout.
 
 ##### Throws
 

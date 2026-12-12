@@ -1,5 +1,6 @@
 import Denque from 'denque';
 import { Condition, type UntimedWaitOptions, type WaitOptions } from '../condition';
+import type { ShiftOptions, UntimedShiftOptions } from '../queue';
 import { Symbol_dispose, waitOptions } from './utils';
 
 /** @internal */
@@ -7,7 +8,7 @@ export interface NonBlockingQueue<T, W> {
     readonly length: number;
 
     push(data: W): number;
-    shift(): T | undefined;
+    shift(accept?: (data: T) => boolean): T | undefined;
     retain(keep: (data: T) => boolean): number;
 }
 
@@ -134,49 +135,60 @@ export abstract class BlockingQueue<T, W> implements NonBlockingQueue<T, W>{
     /**
      * Removes the next item without waiting, even if the queue has been closed.
      *
-     * @throws {unknown}  The close reason if the queue is both closed and empty.
-     * @returns           The next item, or `undefined` if the queue is open and empty.
+     * @param  accept     Optional predicate; items for which it returns `false` are discarded without charging flow
+     *                    deficit, waking one blocked writer per removed item.
+     * @throws {unknown}  The close reason if the queue is both closed and has no accepted items remaining.
+     * @returns           The next accepted item, or `undefined` if the queue is open and has no accepted items.
      */
-    shift(): T | undefined {
-        // Always call this._queue.shift for fairness
-        const result = this._queue.shift();
+    shift(accept?: (data: T) => boolean): T | undefined {
+        const before = this._queue.length;
 
-        if (result !== undefined) {
-            this._notifyWriter();
-        } else {
-            this.throwIfClosed();
+        try {
+            // Always call this._queue.shift for fairness
+            const result = this._queue.shift(accept);
+
+            if (result === undefined) {
+                this.throwIfClosed();
+            }
+
+            return result;
+        } finally {
+            for (let i = this._queue.length; i < before; ++i) {
+                this._notifyWriter();
+            }
         }
-
-        return result;
     }
 
     /**
-     * Removes the next item, waiting without a timeout if the queue is empty.
+     * Removes the next accepted item, waiting without a timeout if necessary.
      *
-     * @param  options    An optional abort signal.
+     * @param  options    An optional predicate or {@link UntimedShiftOptions} for cancellation and filtering.
      * @throws {unknown}  Rejects with the close reason if closed and empty, or with the abort reason.
-     * @returns           The next item.
+     * @returns           The next accepted item.
      */
-    shiftOrWait(options?: UntimedWaitOptions): Promise<T>;
+    shiftOrWait(options?: ((data: T) => boolean) | UntimedShiftOptions<T>): Promise<T>;
     /**
-     * Removes the next item, waiting up to the optional timeout if the queue is empty.
+     * Removes the next accepted item, waiting up to the optional timeout if necessary.
      *
-     * @param  timeout    Milliseconds to wait, or options for timeout and cancellation.
+     * @param  timeout    Milliseconds to wait, or {@link ShiftOptions} for timeout, cancellation, and filtering.
      * @throws {unknown}  Rejects with the close reason if closed and empty, or with the abort reason.
-     * @returns           The next item, or `undefined` on timeout.
+     * @returns           The next accepted item, or `undefined` on timeout.
      */
-    shiftOrWait(timeout: number | WaitOptions | undefined): Promise<T | undefined>;
-    async shiftOrWait(timeout?: number | WaitOptions): Promise<T | undefined> {
-        const { signal, expires } = deadline(timeout);
+    shiftOrWait(timeout: number | ShiftOptions<T> | undefined): Promise<T | undefined>;
+    async shiftOrWait(options?: ((data: T) => boolean) | number | ShiftOptions<T>): Promise<T | undefined> {
+        const accept = typeof options === 'function' ? options : typeof options === 'object' ? options.accept : undefined;
+        const { signal, expires } = deadline(typeof options === 'function' ? undefined : options);
 
-        // Wait until there is something to read, or timeout
-        while (this.isEmpty()) {
-            if (!await this._readCondition.wait({ timeout: remaining(expires), signal })) {
+        // Wait until an accepted item is available, or timeout
+        for (;;) {
+            const result = this.shift(accept);
+
+            if (result !== undefined) {
+                return result;
+            } else if (!await this._readCondition.wait({ timeout: remaining(expires), signal })) {
                 return undefined;
             }
         }
-
-        return this.shift();
     }
 
     /**
@@ -211,6 +223,22 @@ function remaining(expires: number | undefined) {
 
 /** @internal */
 export class Deque<T> extends Denque<T> implements NonBlockingQueue<T, T> {
+    override shift(accept?: (data: T) => boolean): T | undefined {
+        if (!accept) {
+            return super.shift();
+        }
+
+        while (!this.isEmpty()) {
+            if (accept(this.peekFront()!)) {
+                return super.shift();
+            } else {
+                super.shift();
+            }
+        }
+
+        return undefined;
+    }
+
     retain(keep: (data: T) => boolean): number {
         const kept = this.toArray().filter(keep);
         const removed = this.length - kept.length;

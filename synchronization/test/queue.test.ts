@@ -193,6 +193,39 @@ function testBlockingQueue<W>(newQueue: (capacity: number) => BlockingQueue<stri
         expect([q.shift(), q.shift()]).toEqual(['two', 'five']);
     });
 
+    it('filters items in shift() and shiftOrWait() and wakes writers for discarded slots', async () => {
+        const q = newQueue(2);
+        q.push(newValue('skip-1'));
+        q.push(newValue('skip-2'));
+        const writers = [
+            q.pushOrWait(newValue('skip-3')),
+            q.pushOrWait(newValue('good-1')),
+        ];
+
+        expect(q.shift((data) => !data.startsWith('skip-'))).toBeUndefined();
+        await Promise.all(writers);
+        expect(await q.shiftOrWait((data) => !data.startsWith('skip-'))).toBe('good-1');
+
+        q.push(newValue('skip-4'));
+        expect(await q.shiftOrWait({ timeout: 20, accept: (data) => !data.startsWith('skip-') })).toBeUndefined();
+
+        setTimeout(() => q.push(newValue('good-2')), 10);
+        expect(await q.shiftOrWait({ timeout: 200, accept: (data) => !data.startsWith('skip-') })).toBe('good-2');
+
+        // If accept throws, the throwing item remains queued while previously discarded slots still wake writers
+        q.push(newValue('skip-5'));
+        q.push(newValue('boom'));
+        const writer = q.pushOrWait(newValue('after'));
+        expect(() => q.shift((data) => {
+            if (data === 'boom') {
+                throw new Error('predicate failed');
+            }
+            return false;
+        })).toThrow('predicate failed');
+        await writer;
+        expect([q.shift(), q.shift()]).toEqual(['boom', 'after']);
+    });
+
     it('rejects writes above capacity', () => {
         const q = newQueue(2);
 

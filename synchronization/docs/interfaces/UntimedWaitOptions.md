@@ -6,6 +6,10 @@ Options for a cancellable wait with no timeout.
 
 - [`WaitOptions`](WaitOptions.md)
 
+## Extended by
+
+- [`UntimedShiftOptions`](UntimedShiftOptions.md)
+
 ## Properties
 
 | Property | Type | Description | Overrides | Inherited from |

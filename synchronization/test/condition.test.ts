@@ -296,6 +296,23 @@ describe('FairCondition', () => {
         expect(order).toEqual(['a', 'c', 'b']);
     });
 
+    it('does not charge flow quantum for uncompacted aborted waiters', async () => {
+        const cond = new FairCondition();
+        const order: string[] = [];
+        const ac = new AbortController();
+        const dead  = cond.wait('a', { signal: ac.signal });
+        const aLive = cond.wait('a').then(() => order.push('a'));
+        const b1    = cond.wait('b').then(() => order.push('b1'));
+        const b2    = cond.wait('b').then(() => order.push('b2'));
+
+        ac.abort();
+        await expect(dead).rejects.toMatchObject({ name: 'AbortError' });
+
+        cond.notifyAll();
+        await Promise.all([aLive, b1, b2]);
+        expect(order).toEqual(['a', 'b1', 'b2']);
+    });
+
     it('supports non-string flow IDs', async () => {
         const cond = new FairCondition<number>();
         const order: string[] = [];

@@ -1,6 +1,28 @@
-import { Condition, FairCondition, type WaitOptions } from './condition';
+import { Condition, FairCondition, type UntimedWaitOptions, type WaitOptions } from './condition';
 import { type DRRData, DRRQueue } from './drr-queue';
 import { BlockingQueue, Deque } from './private/queue';
+
+/**
+ * Options for {@link Queue.shiftOrWait} and {@link FairQueue.shiftOrWait} that can time out, be cancelled, or filter
+ * items.
+ *
+ * @template T  The type of the queued items.
+ */
+export interface ShiftOptions<T> extends WaitOptions {
+    /** Optional predicate; items for which it returns `false` are discarded without charging flow deficit. */
+    accept?: ((data: T) => boolean) | undefined;
+}
+
+/**
+ * Options for a cancellable, optionally filtered wait on {@link Queue.shiftOrWait} or {@link FairQueue.shiftOrWait}
+ * with no timeout.
+ *
+ * @template T  The type of the queued items.
+ */
+export interface UntimedShiftOptions<T> extends UntimedWaitOptions, ShiftOptions<T> {
+    /** Omit the timeout to wait indefinitely unless an accepted item arrives, cancelled, or closed. */
+    timeout?: undefined;
+}
 
 /**
  * A first-in, first-out queue with optional capacity and asynchronous reads and writes.

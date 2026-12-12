@@ -102,14 +102,19 @@ export class DRRQueue<T, F = string> implements NonBlockingQueue<T, DRRData<T, F
         return ++this._length;
     }
 
-    /** Removes the next scheduled item and returns its payload, or `undefined` if the queue is empty. */
-    shift(): T | undefined {
-        let result = this._activeFlow && this._processActiveFlow();
+    /**
+     * Removes the next scheduled item and returns its payload, or `undefined` if the queue is empty.
+     *
+     * @param  accept  Optional predicate; items for which it returns `false` are discarded without charging the flow's deficit.
+     * @returns        The next accepted item's payload, or `undefined` if no accepted item remains.
+     */
+    shift(accept?: (data: T) => boolean): T | undefined {
+        let result = this._activeFlow && this._processActiveFlow(accept);
 
         while (result === undefined && !this._activeList.isEmpty()) {
             this._activeFlow = this._activeList.shift()!;
             this._activeFlow.deficit += this._quantumSize;
-            result = this._processActiveFlow();
+            result = this._processActiveFlow(accept);
         }
 
         return result;
@@ -151,12 +156,18 @@ export class DRRQueue<T, F = string> implements NonBlockingQueue<T, DRRData<T, F
         }
     }
 
-    private _processActiveFlow(): T | undefined {
+    private _processActiveFlow(accept?: (data: T) => boolean): T | undefined {
         const activeFlow  = this._activeFlow!;
         const activeQueue = activeFlow.queue;
 
-        if (!activeQueue.isEmpty()) {
+        while (!activeQueue.isEmpty()) {
             const next = activeQueue.peekFront()!;
+
+            if (accept && !accept(next.data)) {
+                activeQueue.shift();
+                --this._length;
+                continue;
+            }
 
             if (next.size <= activeFlow.deficit) {
                 activeFlow.deficit -= next.size;
@@ -167,9 +178,11 @@ export class DRRQueue<T, F = string> implements NonBlockingQueue<T, DRRData<T, F
                 return next.data;
             } else {
                 this._activeList.push(activeFlow);
+                return (this._activeFlow = undefined);
             }
         }
 
+        this._deactivateIfEmpty(activeFlow);
         return (this._activeFlow = undefined);
     }
 }

@@ -180,6 +180,21 @@ describe('DRRQueue flows', () => {
         expect([q.shift(), q.shift(), q.shift(), q.shift()]).toEqual(['1a', '2a', '1b', undefined]);
     });
 
+    it('skips rejected items in shift() without charging deficit and deactivates emptied flows', () => {
+        const q = new DRRQueue<string>(1);
+        q.push({ id: 'a', data: 'skip-a1', size: 1 });
+        q.push({ id: 'a', data: 'live-a',  size: 1 });
+        q.push({ id: 'b', data: 'skip-b1', size: 1 });
+        q.push({ id: 'c', data: 'live-c',  size: 1 });
+
+        const accept = (data: string) => !data.startsWith('skip-');
+
+        expect(q.shift(accept)).toBe('live-a');
+        expect(q.shift(accept)).toBe('live-c');
+        expect(q.shift(accept)).toBeUndefined();
+        expect(q.length).toBe(0);
+    });
+
     it('rejects invalid quantum sizes', () => {
         for (const quantum of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
             expect(() => new DRRQueue(quantum)).toThrow(RangeError);
