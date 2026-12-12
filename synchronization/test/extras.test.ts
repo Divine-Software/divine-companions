@@ -190,6 +190,23 @@ describe('Lightswitch', () => {
         expect(() => lightswitch.unlock()).toThrow(RangeError);
     });
 
+    it('rejects unlock while lockers are still waiting for the semaphore', async () => {
+        const semaphore = new Semaphore(0);
+        const lightswitch = new Lightswitch(semaphore);
+        let entered = false;
+        const pending = lightswitch.lock().then(() => { entered = true; });
+
+        expect(() => lightswitch.unlock()).toThrow(RangeError);
+        await new Promise<void>((resolve) => setImmediate(resolve));
+        expect(entered).toBe(false);
+
+        semaphore.signal();
+        await pending;
+        expect(entered).toBe(true);
+        lightswitch.unlock();
+        expect(semaphore.take()).toBe(true);
+    });
+
     it('rejects pending and future lockers when its semaphore is closed, but lets holders unlock', async () => {
         const semaphore = new Semaphore(1);
         const holder = new Lightswitch(semaphore);

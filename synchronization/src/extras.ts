@@ -148,7 +148,8 @@ export class Barrier {
  *      by Allen B. Downey.
  */
 export class Lightswitch {
-    private _counter = 0;
+    private _waiting = 0;
+    private _holders = 0;
     private _acquisition: Promise<true> | undefined;
 
     /** @param _semaphore  The semaphore from which the group shares one permit. */
@@ -167,16 +168,15 @@ export class Lightswitch {
         this._semaphore.throwIfClosed();
 
         this._acquisition ??= this._semaphore.wait();
-        ++this._counter;
+        ++this._waiting;
 
         try {
             await this._acquisition;
-        } catch (err) {
-            if (--this._counter === 0) {
+            ++this._holders;
+        } finally {
+            if (--this._waiting === 0 && this._holders === 0) {
                 this._acquisition = undefined;
             }
-
-            throw err;
         }
     }
 
@@ -197,11 +197,11 @@ export class Lightswitch {
      * @throws {RangeError}  If no caller has outstanding membership.
      */
     unlock(): void {
-        if (this._counter === 0) {
+        if (this._holders === 0) {
             throw new RangeError(`Calling unlock() without a previous lock() is not allowed`);
         }
 
-        if (--this._counter === 0) {
+        if (--this._holders === 0 && this._waiting === 0) {
             this._acquisition = undefined;
             this._semaphore.signal();
         }
