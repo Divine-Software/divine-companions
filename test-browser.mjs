@@ -1,7 +1,7 @@
 // Runs compiled `node:test` suites in headless Chromium via esbuild + Playwright.
 import * as esbuild from 'esbuild';
 import { globSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { chromium } from 'playwright';
 
 const NODE_TEST_SHIM = `
@@ -311,11 +311,14 @@ export function getEventListeners(target, type) {
 function parseArgs(argv) {
     const patterns = [];
     const preloads = [];
+    const excludes = [];
     let target = 'es2022';
 
     for (let i = 0; i < argv.length; i++) {
         if (argv[i] === '--preload' && argv[i + 1]) {
             preloads.push(argv[++i]);
+        } else if (argv[i] === '--exclude' && argv[i + 1]) {
+            excludes.push(argv[++i]);
         } else if (argv[i] === '--target' && argv[i + 1]) {
             target = argv[++i];
         } else {
@@ -323,12 +326,15 @@ function parseArgs(argv) {
         }
     }
 
-    return { patterns, preloads, target };
+    return { patterns, preloads, excludes, target };
 }
 
 async function main() {
-    const { patterns, preloads, target } = parseArgs(process.argv.slice(2));
-    const files = patterns.flatMap((pattern) => globSync(pattern)).map((file) => resolve(file)).sort();
+    const { patterns, preloads, excludes, target } = parseArgs(process.argv.slice(2));
+    const files = patterns
+        .flatMap((pattern) => globSync(pattern, excludes.length ? { exclude: excludes } : undefined))
+        .map((file) => resolve(file))
+        .sort();
 
     if (files.length === 0) {
         console.error('No test files matched:', patterns.join(' '));
@@ -344,7 +350,7 @@ async function main() {
     const result = await esbuild.build({
         stdin: {
             contents: entrySource,
-            resolveDir: process.cwd(),
+            resolveDir: dirname(files[0]),
             loader: 'js',
         },
         bundle: true,

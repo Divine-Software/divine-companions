@@ -24,13 +24,13 @@ async function run<T>(accountId: string, work: () => Promise<T>): Promise<T> {
 
 ### Constructor
 
-> **new FairSemaphore**\<`F`\>(`_value`): `FairSemaphore`\<`F`\>
+> **new FairSemaphore**\<`F`\>(`_permits`): `FairSemaphore`\<`F`\>
 
 #### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `_value` | `number` | The initial number of permits. |
+| `_permits` | `number` | The initial number of permits. |
 
 #### Throws
 

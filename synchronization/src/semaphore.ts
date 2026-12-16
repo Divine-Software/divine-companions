@@ -1,5 +1,5 @@
 import { Condition, FairCondition, type UntimedWaitOptions, type WaitOptions } from './condition';
-import { createDisposable, Symbol_dispose, waitOptions } from './private/utils';
+import { createDisposable, Symbol_dispose, throwIfAborted, waitOptions } from './private/utils';
 
 /**
  * Counts permits for a shared resource. Pending requests are served in arrival order.
@@ -27,18 +27,18 @@ export class Semaphore {
     private _cond = new Condition();
 
     /**
-     * @param  _value       The initial number of permits.
+     * @param  _permits     The initial number of permits.
      * @throws {RangeError} If the count is not a non-negative safe integer.
      */
-    constructor(private _value: number) {
-        if (!Number.isSafeInteger(_value) || _value < 0) {
+    constructor(private _permits: number) {
+        if (!Number.isSafeInteger(_permits) || _permits < 0) {
             throw new RangeError('Initial semaphore count must be a non-negative safe integer');
         }
     }
 
     /** The permit balance: positive for available permits, negative for pending requests. */
     get value(): number {
-        return this._value;
+        return this._permits - this._cond._waiterCount;
     }
 
     /** Whether the semaphore is closed to new acquisitions. */
@@ -93,11 +93,10 @@ export class Semaphore {
     take(): boolean {
         this.throwIfClosed();
 
-        if (this._value > 0) {
-            --this._value;
+        if (this._permits > 0) {
+            --this._permits;
             return true;
-        }
-        else {
+        } else {
             return false;
         }
     }
@@ -120,21 +119,14 @@ export class Semaphore {
     wait(timeout: number | WaitOptions | undefined): Promise<boolean>;
     async wait(timeout?: number | WaitOptions): Promise<boolean> {
         this.throwIfClosed();
-        waitOptions(timeout).signal?.throwIfAborted();
+        throwIfAborted(waitOptions(timeout).signal);
 
-        if (--this._value < 0) {
-            try {
-                if (!await this._cond.wait(timeout)) {
-                    ++this._value; // Undo
-                    return false;
-                }
-            } catch (err) {
-                ++this._value; // Undo
-                throw err;
-            }
+        if (this._permits > 0) {
+            --this._permits;
+            return true;
         }
 
-        return true;
+        return this._cond.wait(timeout);
     }
 
     /**
@@ -160,8 +152,8 @@ export class Semaphore {
 
     /** Adds one permit, passing it to a pending waiter if one exists. May be called after closure. */
     signal(): void {
-        if (++this._value <= 0) {
-            this._cond.notify();
+        if (!this._cond.notify()) {
+            ++this._permits;
         }
     }
 }
@@ -310,18 +302,18 @@ export class FairSemaphore<F = string> {
     private _cond = new FairCondition<F>();
 
     /**
-     * @param  _value       The initial number of permits.
+     * @param  _permits     The initial number of permits.
      * @throws {RangeError} If the count is not a non-negative safe integer.
      */
-    constructor(private _value: number) {
-        if (!Number.isSafeInteger(_value) || _value < 0) {
+    constructor(private _permits: number) {
+        if (!Number.isSafeInteger(_permits) || _permits < 0) {
             throw new RangeError('Initial semaphore count must be a non-negative safe integer');
         }
     }
 
     /** {@inheritDoc Semaphore.value} */
     get value(): number {
-        return this._value;
+        return this._permits - this._cond._waiterCount;
     }
 
     /** {@inheritDoc Semaphore.closed} */
@@ -373,11 +365,10 @@ export class FairSemaphore<F = string> {
     take(): boolean {
         this.throwIfClosed();
 
-        if (this._value > 0) {
-            --this._value;
+        if (this._permits > 0) {
+            --this._permits;
             return true;
-        }
-        else {
+        } else {
             return false;
         }
     }
@@ -402,21 +393,14 @@ export class FairSemaphore<F = string> {
     wait(id: F, timeout: number | WaitOptions | undefined): Promise<boolean>;
     async wait(id: F, timeout?: number | WaitOptions): Promise<boolean> {
         this.throwIfClosed();
-        waitOptions(timeout).signal?.throwIfAborted();
+        throwIfAborted(waitOptions(timeout).signal);
 
-        if (--this._value < 0) {
-            try {
-                if (!await this._cond.wait(id, timeout)) {
-                    ++this._value; // Undo
-                    return false;
-                }
-            } catch (err) {
-                ++this._value; // Undo
-                throw err;
-            }
+        if (this._permits > 0) {
+            --this._permits;
+            return true;
         }
 
-        return true;
+        return this._cond.wait(id, timeout);
     }
 
     /**
@@ -444,8 +428,8 @@ export class FairSemaphore<F = string> {
 
     /** {@inheritDoc Semaphore.signal} */
     signal(): void {
-        if (++this._value <= 0) {
-            this._cond.notify();
+        if (!this._cond.notify()) {
+            ++this._permits;
         }
     }
 }

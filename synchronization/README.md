@@ -27,6 +27,8 @@ timeout in milliseconds or an options object with `timeout` and/or `signal` (an 
   reads/writes resolve to `undefined`. A timed `PubSub.subscribe()` yields `undefined`, while `publishOrWait()`
   resolves to the number of subscribers that accepted the message.
 * When the signal is aborted, the call rejects with the signal's `reason`. An already aborted signal rejects at once.
+  Inside a `Fiber`, blocking waits also observe the current fiber's abort automatically; pass `{ signal: null }` to
+  opt out (for example, when acquiring a lock during `finally` cleanup).
 
 These primitives can also be closed with `close(reason?)`, which rejects all current and future waiters with `reason`
 (a `DOMException` named `InvalidStateError` by default). Releasing a closed primitive (`signal()`, `unlock()`,
@@ -110,6 +112,52 @@ Semaphores](http://greenteapress.com/wp/semaphores/) by Allen B. Downey. There a
 
 `Barrier` and `ReadWriteLock` can be closed, but do not support `AbortSignal` cancellation. `Lightswitch` shares its
 semaphore with its caller; close that semaphore to reject its pending and future `lock()` calls.
+
+### `Fiber` and `FiberLocal`
+
+Think of a `Fiber` as a lightweight, cooperative *thread* for asynchronous JavaScript — and `FiberLocal` as its
+*thread-local storage (TLS)*. Just like a thread, a fiber gives an `async` task its own identity (`Fiber.current`),
+per-fiber variables (`FiberLocal`) that follow it across `await` boundaries without passing them through every function
+call, and cooperative cancellation (`abort()`/`close()`). Starting a `Fiber` inside another fiber links cancellation
+from parent to child and snapshots inheritable (`recursive`) `FiberLocal` values:
+
+```ts
+const requestId = new FiberLocal(() => 'none', 'requestId', true);
+
+const worker = new Fiber(async (id: string) => {
+    requestId.set(id);
+    await condition.wait(); // Automatically rejects if worker.abort() is called
+});
+
+worker.start('req-42');
+await worker.close(); // Aborts and waits for cleanup to finish
+```
+
+Use `fiber.signal` to pass a lazy `AbortSignal` to external APIs like `fetch()`, `fiber.status` to inspect the
+lifecycle (`'pending' | 'running' | 'completed' | 'aborted' | 'failed'`), and `FiberLocal.tryGet()` for non-throwing
+reads outside a fiber. `Fiber` is also async-disposable (`await using worker = new Fiber(...)`). Use
+`Fiber.enable('node' | 'zone')` to select the backend explicitly instead of autodetecting.
+
+#### Fibers in browsers
+
+`Fiber` and `FiberLocal` prefer `AsyncLocalStorage` on Node.js. On the web, install and load Zone.js **before** the
+fiber module. The library does not load Zone.js or patch globals on its own.
+
+```ts
+import 'zone.js';
+import { Fiber } from '@divine/synchronization';
+
+const fiber = new Fiber(async () => {
+    await Promise.resolve();
+    console.log(Fiber.current?.name);
+});
+fiber.start().catch(console.error);
+```
+
+For this example, configure your browser build to downlevel `async`/`await` to Promise continuations (for example,
+TypeScript's `target: "ES2016"`). Native `await` in code that accesses `Fiber.current` or `FiberLocal`, including in
+dependencies, can lose the fiber context. The backend rejects native async entry functions but cannot detect every
+helper that uses native `await`.
 
 ### `KeyedPool`
 

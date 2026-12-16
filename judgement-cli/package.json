@@ -17,13 +17,13 @@
     "src"
   ],
   "dependencies": {
-    "commander": "^11.0.0",
-    "safe-stable-stringify": "^2.4.3",
+    "commander": "^11.1.0",
+    "safe-stable-stringify": "^2.5.0",
     "ts-json-schema-generator": "github:Divine-Software/ts-json-schema-generator#e3c0a3c",
-    "tslib": "^2.6.2"
+    "tslib": "^2.9.1"
   },
   "devDependencies": {
-    "@types/node": "^20.8.2"
+    "@types/node": "^20.19.43"
   },
   "peerDependencies": {
     "@divine/judgement": "workspace:*"

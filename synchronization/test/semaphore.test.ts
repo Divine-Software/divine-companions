@@ -242,6 +242,27 @@ for (const [name, create, wait, protect] of [
             expect(ran).toBe(false);
         });
 
+        it('preserves permit when signal() runs in the same turn as abort()', async () => {
+            const sema = create(1);
+            const ac   = new AbortController();
+
+            await wait(sema);
+            const aborted = wait(sema, { signal: ac.signal });
+            expect(sema.value).toBe(-1);
+
+            ac.abort();
+            expect(sema.value).toBe(0);
+            sema.signal();
+            expect(sema.value).toBe(1);
+
+            const acquired = wait(sema, 50);
+            await expect(aborted).rejects.toMatchObject({ name: 'AbortError' });
+            expect(await acquired).toBe(true);
+            expect(sema.value).toBe(0);
+            sema.signal();
+            expect(sema.take()).toBe(true);
+        });
+
         it('rejects waiters and new acquisitions when closed, but allows releases', async () => {
             const sema   = create(1);
             await wait(sema);
@@ -274,6 +295,27 @@ describe('Mutex cancellation', () => {
             expect(() => mutex.unlock()).toThrow(RangeError);
             expect(() => mutex.tryLock()).toThrow(`${mutex.constructor.name} is closed`);
             await expect(lock(mutex)).rejects.toMatchObject({ name: 'InvalidStateError' });
+        }
+    });
+
+    it('prevents lost wakeups and double unlocks when unlock() runs in the same turn as abort()', async () => {
+        for (const [mutex, lock] of [
+            [new Mutex(), (m: any, opts?: any) => (m as Mutex).lock(opts)],
+            [new FairMutex(), (m: any, opts?: any) => (m as FairMutex).lock('id', opts)],
+        ] as const) {
+            const ac = new AbortController();
+            await lock(mutex);
+            const aborted = lock(mutex, { signal: ac.signal });
+
+            ac.abort();
+            mutex.unlock();
+            expect(() => mutex.unlock()).toThrow(RangeError);
+            expect(mutex.tryLock()).toBe(true);
+
+            await expect(aborted).rejects.toMatchObject({ name: 'AbortError' });
+            mutex.unlock();
+            expect(await lock(mutex, 50)).toBe(true);
+            mutex.unlock();
         }
     });
 });

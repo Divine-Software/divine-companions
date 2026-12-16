@@ -1,7 +1,7 @@
 import Denque from 'denque';
 import { Condition, type UntimedWaitOptions, type WaitOptions } from '../condition';
 import type { ShiftOptions, UntimedShiftOptions } from '../queue';
-import { Symbol_dispose, waitOptions } from './utils';
+import { Symbol_dispose, throwIfAborted, waitOptions } from './utils';
 
 /** @internal */
 export interface NonBlockingQueue<T, W> {
@@ -212,7 +212,7 @@ export abstract class BlockingQueue<T, W> implements NonBlockingQueue<T, W>{
 function deadline(timeout: number | WaitOptions | undefined) {
     const { timeout: ms, signal } = waitOptions(timeout);
 
-    signal?.throwIfAborted();
+    throwIfAborted(signal);
 
     return { signal, expires: ms !== undefined ? performance.now() + ms : undefined };
 }

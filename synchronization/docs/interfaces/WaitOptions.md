@@ -11,5 +11,5 @@ Options for a wait that can time out, be cancelled, or both.
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
-| <a id="property-signal"></a> `signal?` | `AbortSignal` | Give up when this signal is aborted, rejecting with the signal's reason. |
+| <a id="property-signal"></a> `signal?` | `AbortSignal` \| `null` | Give up when this signal is aborted, rejecting with the signal's reason. Pass `null` to ignore the current fiber's abort signal. |
 | <a id="property-timeout"></a> `timeout?` | `number` | Maximum wait in milliseconds. The waiting method documents its timeout result. |

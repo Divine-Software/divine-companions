@@ -1,5 +1,5 @@
 import { Condition, type WaitOptions } from './condition';
-import { getOrInsert, Symbol_dispose, waitOptions } from './private/utils';
+import { getOrInsert, Symbol_dispose, throwIfAborted, waitOptions } from './private/utils';
 
 /**
  * Configures one continuously refilled token bucket per key.
@@ -309,7 +309,7 @@ class RateLimit<K> {
         this._state.condition.throwIfClosed();
 
         const { timeout, signal } = waitOptions(options);
-        signal?.throwIfAborted();
+        throwIfAborted(signal);
 
         if (timeout !== undefined && !(timeout >= 0)) {
             throw new RangeError('Timeout must be non-negative');
@@ -319,7 +319,7 @@ class RateLimit<K> {
 
         while (true) {
             this._state.condition.throwIfClosed();
-            signal?.throwIfAborted();
+            throwIfAborted(signal);
 
             const tsNow = performance.now();
             const delay = this._waitingTime(tsNow);

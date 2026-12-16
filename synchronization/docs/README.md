@@ -11,6 +11,8 @@
 - [FairQueue](classes/FairQueue.md)
 - [FairSemaphore](classes/FairSemaphore.md)
 - [FairSignal](classes/FairSignal.md)
+- [Fiber](classes/Fiber.md)
+- [FiberLocal](classes/FiberLocal.md)
 - [KeyedPool](classes/KeyedPool.md)
 - [Lightswitch](classes/Lightswitch.md)
 - [Mutex](classes/Mutex.md)
@@ -34,6 +36,9 @@
 
 ## Type Aliases
 
+- [FiberEntry](type-aliases/FiberEntry.md)
+- [FiberResult](type-aliases/FiberResult.md)
+- [FiberStatus](type-aliases/FiberStatus.md)
 - [RateLimitRefund](type-aliases/RateLimitRefund.md)
 
 ## Accessors

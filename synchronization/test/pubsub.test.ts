@@ -249,6 +249,21 @@ function testPubSubCloseAndCancellation<W>(
         expect(await sub.next()).toEqual({ value: undefined, done: true });
     });
 
+    it('preserves the topic close reason for a blocked publisher when the subscriber exits concurrently', async () => {
+        const ps = newPubSub(1);
+        const reason = new Error('topic shutdown');
+        let pending!: Promise<number | undefined>;
+
+        {
+            await using _sub = ps.subscribe();
+            expect(ps.publish(newValue('first'))).toBe(1);
+            pending = ps.publishOrWait(newValue('second'));
+            ps.close(reason);
+        }
+
+        await expect(pending).rejects.toBe(reason);
+    });
+
     it('aborts a blocked publisher without closing the topic', async () => {
         const ps = newPubSub(1);
         const sub = ps.subscribe();

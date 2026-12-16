@@ -22,7 +22,8 @@ test::	build lint								## Build and run all tests
 	pnpm exec node $(NODE_TEST_OPTS) '*/build/test/**/*.test.js'
 
 test-browser::	build								## Build and run browser tests in Chromium
-	pnpm exec node test-browser.mjs '{localization,synchronization}/build/test/**/*.test.js'
+	pnpm exec node test-browser.mjs --exclude '**/fiber.test.js' '{localization,synchronization}/build/test/**/*.test.js'
+	pnpm exec node test-browser.mjs --preload zone.js 'synchronization/build/test/fiber.test.js'
 
 docs:		build								## Build API documentation for all packages
 	@for package in $(SUB_PACKAGES); do echo "► $${package} ► $@"; $(MAKE) -C $${package} $@ || exit; done

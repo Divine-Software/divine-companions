@@ -1,12 +1,15 @@
-import { type DRRData } from './drr-queue';
 import { type UntimedWaitOptions, type WaitOptions } from './condition';
+import { type DRRData } from './drr-queue';
 import { type BlockingQueue } from './private/queue';
-import { Symbol_dispose, waitOptions } from './private/utils';
+import { onSignalAborted, Symbol_asyncDispose, Symbol_dispose, throwIfAborted, waitOptions } from './private/utils';
 import { FairQueue, Queue } from './queue';
 
 /** @internal */
 class SubscriberQueue<T, W> {
-    private static _unsubscribeReason = new Error('Subscription ended');
+    static readonly UNSUBSCRIBED = Symbol('Subscription ended');
+    static readonly TOPIC_CLOSED = Symbol('Topic closed');
+
+    private _topicCloseReason: unknown;
 
     constructor(
         private _queue: BlockingQueue<T, W>,
@@ -23,8 +26,10 @@ class SubscriberQueue<T, W> {
         try {
             return this._queue.isFull() ? null : this._queue.push(data);
         } catch (err) {
-            if (err === SubscriberQueue._unsubscribeReason) {
+            if (err === SubscriberQueue.UNSUBSCRIBED) {
                 return null;
+            } else if (err === SubscriberQueue.TOPIC_CLOSED) {
+                throw this._topicCloseReason;
             } else {
                 throw err;
             }
@@ -35,8 +40,10 @@ class SubscriberQueue<T, W> {
         try {
             return await this._queue.pushOrWait(data, options);
         } catch (err) {
-            if (err === SubscriberQueue._unsubscribeReason) {
+            if (err === SubscriberQueue.UNSUBSCRIBED) {
                 return null;
+            } else if (err === SubscriberQueue.TOPIC_CLOSED) {
+                throw this._topicCloseReason;
             } else {
                 throw err;
             }
@@ -51,8 +58,11 @@ class SubscriberQueue<T, W> {
         return this._queue.retain(keep);
     }
 
-    close(reason: unknown = SubscriberQueue._unsubscribeReason): void {
-        this._queue.close(reason);
+    close(reason?: unknown): void {
+        if (!this._queue.closed) {
+            this._topicCloseReason = reason;
+            this._queue.close(reason === undefined ? SubscriberQueue.UNSUBSCRIBED : SubscriberQueue.TOPIC_CLOSED);
+        }
     }
 }
 
@@ -136,7 +146,7 @@ abstract class PubSubBase<T, W> {
         const queues = [...this._topic].filter((queue) => queue.matches(data));
 
         this.throwIfClosed();
-        waitOptions(options).signal?.throwIfAborted();
+        throwIfAborted(waitOptions(options).signal);
 
         const result = await Promise.all(queues.map((queue) => queue.pushOrWait(data, options)));
         return result.filter((res) => res !== undefined && res !== null).length;
@@ -208,19 +218,24 @@ abstract class PubSubBase<T, W> {
         this._topic.add(queue);
 
         const gen = this._subscribe(queue, timeout);
+
+        if (typeof gen[Symbol_asyncDispose] !== 'function') {
+            gen[Symbol_asyncDispose] = async () => {
+                await gen.return();
+            };
+        }
+
         gen.next(); // Start
         return gen;
     }
 
     private async* _subscribe(queue: SubscriberQueue<T, W>, options: number | WaitOptions | undefined) {
-        const closed  = this.closed;
-        const signal  = waitOptions(options).signal;
-        const onAbort = () => { signalled = !this.closed; };
-        let signalled = signal?.aborted ?? false;
+        const closed = this.closed;
+        const signal = waitOptions(options).signal;
+        const remove = onSignalAborted(() => { aborted = !this.closed; }, signal);
+        let  aborted = !!signal?.aborted;
 
         try {
-            signal?.addEventListener('abort', onAbort, { once: true });
-
             yield undefined; // Start
 
             if (closed) {
@@ -228,16 +243,22 @@ abstract class PubSubBase<T, W> {
             }
 
             while (true) {
-                yield await queue.shiftOrWait(options);
+                if (aborted) {
+                    throw signal!.reason;
+                } else {
+                    // If signal.aborted is true here, the topic closed before signal aborted (so queue is already closed
+                    // and won't block). Omit signal so shiftOrWait() drains buffered items and finishes via TOPIC_CLOSED.
+                    yield await queue.shiftOrWait({ ...waitOptions(options), signal: !signal?.aborted ? signal : undefined });
+                }
             }
         } catch (err) {
-            if (closed || signalled || !this.closed || !Object.is(err, this._closed)) {
+            if (err !== SubscriberQueue.TOPIC_CLOSED) {
                 throw err;
             }
         } finally {
             this._topic.delete(queue);
             queue.close();
-            signal?.removeEventListener('abort', onAbort);
+            remove?.();
         }
     }
 

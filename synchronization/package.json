@@ -41,8 +41,14 @@
     "build/package*",
     "src"
   ],
+  "engines": {
+    "node": "^20.16.0 || >=22.3.0"
+  },
   "dependencies": {
     "denque": "^2.1.0",
-    "tslib": "^2.0.0"
+    "tslib": "^2.9.1"
+  },
+  "devDependencies": {
+    "zone.js": "^0.16.3"
   }
 }

@@ -26,13 +26,13 @@ async function fetchAll(urls: string[]): Promise<string[]> {
 
 ### Constructor
 
-> **new Semaphore**(`_value`): `Semaphore`
+> **new Semaphore**(`_permits`): `Semaphore`
 
 #### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `_value` | `number` | The initial number of permits. |
+| `_permits` | `number` | The initial number of permits. |
 
 #### Throws
 

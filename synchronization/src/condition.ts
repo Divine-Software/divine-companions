@@ -1,14 +1,14 @@
 import { type DRRData, DRRQueue } from './drr-queue';
-import { Symbol_dispose, waitOptions } from './private/utils';
 import { Deque, type NonBlockingQueue } from './private/queue';
+import { onAborted, Symbol_dispose, throwIfAborted, waitOptions } from './private/utils';
 
 /** Options for a wait that can time out, be cancelled, or both. */
 export interface WaitOptions {
     /** Maximum wait in milliseconds. The waiting method documents its timeout result. */
     timeout?: number | undefined;
 
-    /** Give up when this signal is aborted, rejecting with the signal's reason. */
-    signal?: AbortSignal | undefined;
+    /** Give up when this signal is aborted, rejecting with the signal's reason. Pass `null` to ignore the current fiber's abort signal. */
+    signal?: AbortSignal | null | undefined;
 }
 
 /** Options for a cancellable wait with no timeout. */
@@ -39,6 +39,11 @@ abstract class SignalBase<T, W> {
     /** Whether the signal has been closed. */
     get closed(): boolean {
         return this._closed !== undefined;
+    }
+
+    /** @internal */
+    get _waiterCount(): number {
+        return this._waiters.length - this._aborted;
     }
 
     /** Throws the close reason if the signal has been closed. */
@@ -131,13 +136,13 @@ abstract class SignalBase<T, W> {
 
         return new Promise<T | undefined>((resolve, reject) => {
             this.throwIfClosed();
-            signal?.throwIfAborted();
+            throwIfAborted(signal);
 
             let timer: ReturnType<typeof setTimeout> | undefined;
 
             const settle = () => {
                 clearTimeout(timer);
-                signal?.removeEventListener('abort', onAbort);
+                removeAbortListener?.();
             };
 
             const giveUp = () => {
@@ -148,11 +153,6 @@ abstract class SignalBase<T, W> {
                     this._waiters.retain((w) => !w.aborted);
                     this._aborted = 0;
                 }
-            };
-
-            const onAbort = () => {
-                giveUp();
-                reject(signal!.reason);
             };
 
             const waiter: Waiter<T> = {
@@ -170,7 +170,11 @@ abstract class SignalBase<T, W> {
             };
 
             this._waiters.push(makeQueueData(waiter));
-            signal?.addEventListener('abort', onAbort);
+
+            const removeAbortListener = onAborted(signal, (reason) => {
+                giveUp();
+                reject(reason);
+            });
 
             if (timeout !== undefined) {
                 const limit = 2 ** 31 - 1;
@@ -320,6 +324,11 @@ export class Condition {
         return this._signal.closed;
     }
 
+    /** @internal */
+    get _waiterCount(): number {
+        return this._signal._waiterCount;
+    }
+
     /** Throws the close reason if the condition has been closed. */
     throwIfClosed(): void {
         this._signal.throwIfClosed();
@@ -398,6 +407,11 @@ export class FairCondition<F = string> {
     /** Whether the condition has been closed. */
     get closed(): boolean {
         return this._signal.closed;
+    }
+
+    /** @internal */
+    get _waiterCount(): number {
+        return this._signal._waiterCount;
     }
 
     /** Throws the close reason if the condition has been closed. */
