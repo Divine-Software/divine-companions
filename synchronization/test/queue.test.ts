@@ -1,4 +1,4 @@
-import { expect } from 'expect';
+import { expect } from '@std/expect';
 import { describe, it } from 'node:test';
 import { DRRData, FairQueue, Queue } from '../src';
 import { BlockingQueue, Deque } from '../src/private/queue';
@@ -58,7 +58,7 @@ function testBlockingQueue<W>(newQueue: (capacity: number) => BlockingQueue<stri
         q.close();
         q.close(new Error('ignored'));
 
-        const closed = expect.objectContaining({ name: 'InvalidStateError', message: `${q.constructor.name} is closed` });
+        const closed = new DOMException(`${q.constructor.name} is closed`, 'InvalidStateError');
         expect(q.closed).toBe(true);
         expect(q.isFull()).toBe(false);
         expect(() => q.push(newValue('three'))).toThrow(closed);

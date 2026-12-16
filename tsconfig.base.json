@@ -1,6 +1,6 @@
 {
     "compilerOptions": {
-        "module": "Node16",
+        "module": "Node20",
         "target": "ES2018",
         "lib": ["ES2019"],
 
@@ -12,6 +12,7 @@
         "importHelpers": true,
         "isolatedModules": true,
         "resolveJsonModule": true,
+        "skipLibCheck": true,
 
         "strict": true,
         "exactOptionalPropertyTypes": true,

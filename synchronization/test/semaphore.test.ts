@@ -1,4 +1,4 @@
-import { expect } from 'expect';
+import { expect } from '@std/expect';
 import { describe, it } from 'node:test';
 import { FairMutex, FairSemaphore, Mutex, Semaphore } from '../src';
 new FairSemaphore(1); new Semaphore(1);

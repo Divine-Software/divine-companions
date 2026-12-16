@@ -4,6 +4,8 @@ packages:
   - localization
   - synchronization
   - sysconsole
+allowBuilds:
+  esbuild@0.28.2: true
 blockExoticSubdeps: true
 linkWorkspacePackages: false
 minimumReleaseAge: 10080

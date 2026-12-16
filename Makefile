@@ -21,6 +21,9 @@ test::	build lint								## Build and run all tests
 	mkdir -p coverage
 	pnpm exec node $(NODE_TEST_OPTS) '*/build/test/**/*.test.js'
 
+test-browser::	build								## Build and run browser tests in Chromium
+	pnpm exec node test-browser.mjs '{localization,synchronization}/build/test/**/*.test.js'
+
 docs:		build								## Build API documentation for all packages
 	@for package in $(SUB_PACKAGES); do echo "► $${package} ► $@"; $(MAKE) -C $${package} $@ || exit; done
 
@@ -46,4 +49,4 @@ pristine:
 clean distclean::
 	@for package in $(SUB_PACKAGES); do echo "► $${package} ► $@"; $(MAKE) -C $${package} $@; done
 
-.PHONY:		all prepare build lint test docs clean distclean commit release publish pristine
+.PHONY:		all prepare build lint test test-browser docs clean distclean commit release publish pristine

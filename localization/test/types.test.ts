@@ -1,4 +1,4 @@
-import { expect } from 'expect';
+import { expect } from '@std/expect';
 import { test } from 'node:test';
 import { Interpolated, translated, Translation, Translations } from '../src';
 

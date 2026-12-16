@@ -1,4 +1,4 @@
-import { expect } from 'expect';
+import { expect } from '@std/expect';
 import { getEventListeners } from 'node:events';
 import { describe, it } from 'node:test';
 import { Condition, FairCondition, FairSignal, Signal } from '../src';

@@ -1,6 +1,6 @@
 /* @jsx     jsx.element */
 /* @jsxFrag jsx.fragment */
-import { expect } from 'expect';
+import { expect } from '@std/expect';
 import { describe, it } from 'node:test';
 import { Interpolated, translated } from '../src';
 import * as jsx from './jsx';

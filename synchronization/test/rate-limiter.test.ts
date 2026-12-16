@@ -1,4 +1,4 @@
-import { expect } from 'expect';
+import { expect } from '@std/expect';
 import { describe, it, type TestContext } from 'node:test';
 import { RateLimiter } from '../src';
 

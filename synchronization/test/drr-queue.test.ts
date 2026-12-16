@@ -1,4 +1,4 @@
-import { expect } from 'expect';
+import { expect } from '@std/expect';
 import { describe, it } from 'node:test';
 import { DRRData, DRRQueue, FairQueue } from '../src';
 import { NonBlockingQueue } from '../src/private/queue';

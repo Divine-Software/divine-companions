@@ -1,4 +1,4 @@
-import { expect } from 'expect';
+import { expect } from '@std/expect';
 import { createSocket } from 'node:dgram';
 import { once } from 'node:events';
 import { describe, it, TestContext } from 'node:test';
