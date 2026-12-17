@@ -11,6 +11,25 @@ sections in such code.
 
 It's written in *TypeScript* and works equally well in *Node.js* or in any web browser.
 
+### Requirements
+
+The compiled package is published as **ES modules** targeting **ES2016** and works unmodified in modern browsers and
+**Node.js 14+** (for `import`; CommonJS `require()` requires **Node.js 20.19+ / 22.12+**). It may be downcompiled
+further for older environments. Some features require newer runtimes:
+
+* **Default `close()` / `abort()` reasons** use global `DOMException` (**Node.js 17+** and all modern browsers) unless
+  you supply your own `reason`.
+* **`AbortSignal` cancellation and `fiber.signal`** require `AbortController`, `AbortSignal.prototype.reason`, and
+  `AbortSignal.prototype.throwIfAborted()` (**Node.js 17.2+** and modern browsers).
+* **Explicit Resource Management (`using` / `await using`)** requires native support (**Node.js 24+** / modern browsers)
+  or TypeScript 5.2+ downleveling.
+* **`Fiber` and `FiberLocal` are completely optional** — if you don't use them, no backend is loaded and the rest of the
+  library works without `AsyncLocalStorage` or Zone.js:
+  * **Node.js:** **20.16+** / **22.3+** for automatic detection (`process.getBuiltinModule`), or **12.17+** when passing
+    `node:async_hooks` explicitly via `Fiber.enable('node', asyncHooks)`.
+  * **Browsers:** requires [Zone.js](https://github.com/angular/angular/tree/main/packages/zone.js) (loaded before this
+    library) and downcompiled `async`/`await` (ES2016 or earlier).
+
 ## About fairness
 
 Most synchronization primitives in this library has a "fair" counterpart, that requires the waiter to provide an ID
@@ -19,51 +38,26 @@ a duplicate ID.
 
 ## Timeouts, cancellation and closing
 
-The blocking `wait()`/`lock()` methods of `Condition`, `Signal`, `Semaphore` and `Mutex`, as well as `pushOrWait()` and
-`shiftOrWait()` of `Queue`, `publishOrWait()` and `subscribe()` of `PubSub` (and their fair variants) accept either a
-timeout in milliseconds or an options object with `timeout` and/or `signal` (an `AbortSignal`):
+Blocking operations accept either a timeout in milliseconds or an options object `{ timeout?, signal? }` with an
+`AbortSignal`:
 
-* When the timeout expires, `Condition`, `Semaphore` and `Mutex` waits resolve to `false`; `Signal` waits and queue
-  reads/writes resolve to `undefined`. A timed `PubSub.subscribe()` yields `undefined`, while `publishOrWait()`
-  resolves to the number of subscribers that accepted the message.
-* When the signal is aborted, the call rejects with the signal's `reason`. An already aborted signal rejects at once.
-  Inside a `Fiber`, blocking waits also observe the current fiber's abort automatically; pass `{ signal: null }` to
-  opt out (for example, when acquiring a lock during `finally` cleanup).
+* **Timeouts** resolve to `false` (for boolean waits like `Mutex.lock()` / `Condition.wait()`) or `undefined` (for
+  value-returning waits like `Signal.wait()` and queue/PubSub reads).
+* **Cancellation** rejects with the signal's `reason`. Inside a `Fiber`, blocking waits also observe the current
+  fiber's abort automatically; pass `{ signal: null }` to opt out (for example during `finally` cleanup).
 
-These primitives can also be closed with `close(reason?)`, which rejects all current and future waiters with `reason`
-(a `DOMException` named `InvalidStateError` by default). Releasing a closed primitive (`signal()`, `unlock()`,
-`notify()`) is allowed, so cleanup code in `finally` blocks keeps working during shutdown. `protect()` accepts a signal,
-but never a timeout.
+Closable primitives also support `close(reason?)`, which rejects current and future waiters with `reason` (a
+`DOMException` named `InvalidStateError` by default). Releasing a closed primitive (`unlock()`, `signal()`, `notify()`)
+is always allowed so cleanup in `finally` blocks keeps working during shutdown. Closing a `Queue` or `PubSub` stops new
+writes immediately while letting existing readers drain buffered items.
 
-Closing a queue stops all writes and rejects blocked writers, but the remaining items can still be read. Readers get
-the close reason only once the queue is empty.
-
-Queues, `DRRQueue` and PubSubs also have `retain(keep)`, which keeps only the buffered items for which `keep`
-returns `true` and returns the number removed. Freed capacity wakes blocked writers or publishers. A PubSub filters
-each subscriber's buffer; messages already delivered cannot be recalled.
-
-Closing a PubSub stops publishing and rejects blocked publishers with the close reason. Existing subscribers drain
-their queued messages, then their async iterators complete normally. Subscribing to an already closed PubSub rejects
-the first `next()` call with the close reason rather than throwing synchronously. Aborting a subscription rejects the
-pending `next()` call and unsubscribes it (if `publishOrWait()` rejects, subscribers that already accepted the message
-may still receive it).
-
-On runtimes supporting Explicit Resource Management, closable primitives can be closed with `using`:
+Closable primitives, lock guards (`acquire()`), and async resources (`PubSub.subscribe()`, `Fiber`) also support
+`using` / `await using`:
 
 ```ts
 using queue = new Queue<number>();
-```
-
-`Semaphore`, `FairSemaphore`, `Mutex` and `FairMutex` provide `acquire()` methods that return a disposable guard.
-The fair variants take a flow ID as their first argument:
-
-```ts
 using lock = await mutex.acquire({ signal });
 ```
-
-An acquisition with a timeout returns `undefined` if it times out. `Lightswitch.acquire()` and
-`ReadWriteLock.acquireReader()`/`acquireWriter()` return equivalent guards. PubSub subscriptions are async-disposable;
-disposing one unsubscribes it.
 
 ## Provided primitives
 
@@ -135,8 +129,12 @@ await worker.close(); // Aborts and waits for cleanup to finish
 
 Use `fiber.signal` to pass a lazy `AbortSignal` to external APIs like `fetch()`, `fiber.status` to inspect the
 lifecycle (`'pending' | 'running' | 'completed' | 'aborted' | 'failed'`), and `FiberLocal.tryGet()` for non-throwing
-reads outside a fiber. `Fiber` is also async-disposable (`await using worker = new Fiber(...)`). Use
-`Fiber.enable('node' | 'zone')` to select the backend explicitly instead of autodetecting.
+reads outside a fiber. `Fiber` is also async-disposable (`await using worker = new Fiber(...)`).
+
+Fibers are completely optional and incur no cost to the rest of the primitives if unused. The runtime backend is chosen
+automatically when the first fiber is started, if not set explicitly. Use `Fiber.enable('node', asyncHooks)` or
+`Fiber.enable('zone', Zone)` to select or supply a backend explicitly (for example, passing `node:async_hooks` on
+Node.js versions before 20.16 where `process.getBuiltinModule` is unavailable).
 
 #### Fibers in browsers
 

@@ -26,6 +26,10 @@ export function getOrInsert<K, V extends object>(map: Map<K, V>, key: K, create:
     return value;
 }
 
+export function now(): number {
+    return typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : Date.now();
+}
+
 export function waitOptions(options: number | WaitOptions | undefined): WaitOptions {
     return typeof options === 'object' && options !== null ? options : { timeout: options };
 }

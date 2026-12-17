@@ -210,12 +210,12 @@ export class RateLimiter<K = string> {
         this.throwIfClosed();
 
         const { rules, entries, condition } = this._state;
-        const now = performance.now();
+        const tsNow = now();
         let removed = 0;
 
         for (const [key, entry] of [...entries]) {
             // Skip entries that the predicate removed or replaced
-            if (entries.get(key) === entry && !keep([key, waitingTime(entry, rules, now)])) {
+            if (entries.get(key) === entry && !keep([key, waitingTime(entry, rules, tsNow)])) {
                 entries.delete(key);
                 ++removed;
             }
@@ -230,10 +230,10 @@ export class RateLimiter<K = string> {
 
     private _sweep(): void {
         const { rules, entries } = this._state;
-        const now = performance.now();
+        const tsNow = now();
 
         for (const [key, entry] of entries) {
-            if (waitingTime(entry, rules, now) === 0) {
+            if (waitingTime(entry, rules, tsNow) === 0) {
                 entries.delete(key);
             }
         }
@@ -260,14 +260,14 @@ class RateLimit<K> {
         if (this._state.condition.closed) {
             return Infinity;
         } else {
-            return this._waitingTime(performance.now());
+            return this._waitingTime(now());
         }
     }
 
     /** Number of additional charges at this handle's cost that can be taken immediately, or `0` if closed. */
     get remaining(): number {
         const entry = this._state.entries.get(this._key);
-        const tsNow = performance.now();
+        const tsNow = now();
 
         if (entry) {
             return Math.min(...this._state.rules.map(({ limit, period }, i) =>
@@ -288,8 +288,8 @@ class RateLimit<K> {
     take(): RateLimitRefund | undefined {
         this._state.condition.throwIfClosed();
 
-        const now = performance.now();
-        return this._waitingTime(now) === 0 ? this._take(now) : undefined;
+        const tsNow = now();
+        return this._waitingTime(tsNow) === 0 ? this._take(tsNow) : undefined;
     }
 
     /**
@@ -315,13 +315,13 @@ class RateLimit<K> {
             throw new RangeError('Timeout must be non-negative');
         }
 
-        const expires = performance.now() + (timeout ?? Infinity);
+        const expires = now() + (timeout ?? Infinity);
 
         while (true) {
             this._state.condition.throwIfClosed();
             throwIfAborted(signal);
 
-            const tsNow = performance.now();
+            const tsNow = now();
             const delay = this._waitingTime(tsNow);
 
             if (delay === 0) {
@@ -373,12 +373,12 @@ class RateLimit<K> {
         }
     }
 
-    private _take(now: number): RateLimitRefund {
+    private _take(tsNow: number): RateLimitRefund {
         const { rules, entries, condition } = this._state;
-        const  entry = getOrInsert(entries, this._key, () => ({ updated: now, buckets: [] }));
+        const  entry = getOrInsert(entries, this._key, () => ({ updated: tsNow, buckets: [] }));
         let refunded = false;
 
-        this._updateDebt(entry, now);
+        this._updateDebt(entry, tsNow);
 
         const buckets = rules.map(({ period }, i) => {
             const bucket = entry.buckets[i] ??= { debt: 0 };
@@ -393,7 +393,7 @@ class RateLimit<K> {
                 refunded = true;
             }
 
-            this._updateDebt(entry, performance.now());
+            this._updateDebt(entry, now());
 
             rules.forEach((rule, i) => {
                 const bucket = entry.buckets[i];

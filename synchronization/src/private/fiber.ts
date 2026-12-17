@@ -104,13 +104,17 @@ export function enableDefaultBackend(): void {
     }
 }
 
-export function enableNodeBackend(): void {
+export function enableNodeBackend(ah?: AsyncHooksRuntime): void {
     assertDisabledBackend();
 
     try { // Throws if ah.AsyncLocalStorage is missing
-        const ah = globalThis?.process?.getBuiltinModule?.('async_hooks') as typeof import('async_hooks');
+        ah ??= globalThis?.process?.getBuiltinModule?.('async_hooks');
 
-        // NodeJS v20.16+ / v22.3+ implementation
+        if (!ah?.AsyncLocalStorage) {
+            throw new Error('AsyncLocalStorage not available');
+        }
+
+        // NodeJS v20.16+ / v22.3+ implementation (or caller-supplied node:async_hooks)
         const als = new ah.AsyncLocalStorage<Fiber>();
 
         lookupFiberImpl = als.getStore.bind(als);
@@ -120,8 +124,8 @@ export function enableNodeBackend(): void {
     }
 }
 
-export function enableZoneBackend(): void {
-    const { Zone } = globalThis as { Zone?: ZoneRuntime };
+export function enableZoneBackend(Zone?: ZoneRuntime): void {
+    Zone ??= (globalThis as { Zone?: ZoneRuntime }).Zone;
 
     assertDisabledBackend();
 
@@ -154,14 +158,21 @@ export function enableZoneBackend(): void {
     }
 }
 
-interface Zone {
+/** @internal */
+export interface AsyncHooksRuntime {
+    AsyncLocalStorage: new <T>() => { getStore(): T | undefined; run<R>(store: T, fn: () => R): R };
+}
+
+/** @internal */
+export interface Zone {
     readonly parent: Zone | null;
 
     fork(spec: { name: string }): Zone;
     run<R>(cb: () => R): R;
 }
 
-interface ZoneRuntime {
+/** @internal */
+export interface ZoneRuntime {
     readonly current: Zone;
     assertZonePatched(): void;
 }

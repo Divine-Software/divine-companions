@@ -214,11 +214,11 @@ function deadline(timeout: number | WaitOptions | undefined) {
 
     throwIfAborted(signal);
 
-    return { signal, expires: ms !== undefined ? performance.now() + ms : undefined };
+    return { signal, expires: ms !== undefined ? now() + ms : undefined };
 }
 
 function remaining(expires: number | undefined) {
-    return expires !== undefined ? expires - performance.now() : undefined;
+    return expires !== undefined ? expires - now() : undefined;
 }
 
 /** @internal */

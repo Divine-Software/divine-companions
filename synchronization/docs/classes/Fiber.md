@@ -172,7 +172,9 @@ The fiber's [result](#result) promise.
 
 ### enable()
 
-> `static` **enable**(`backend`): `void`
+#### Call Signature
+
+> `static` **enable**(`backend`, `runtime?`): `void`
 
 Explicitly selects the async-context backend used by all fibers.
 
@@ -180,13 +182,44 @@ If not called, the first [start](#start) call automatically enables `'node'`
 (`AsyncLocalStorage`) when available, falling back to `'zone'` (Zone.js). Once a backend has been enabled,
 it cannot be changed.
 
-#### Parameters
+Pass `runtime` to supply `node:async_hooks` (for example on Node.js versions before 20.16 where
+`process.getBuiltinModule` is unavailable) or a `Zone` object explicitly.
+
+##### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `backend` | `"node"` \| `"zone"` | The backend to enable (`'node'` or `'zone'`). |
+| `backend` | `"node"` | The backend to enable (`'node'` or `'zone'`). |
+| `runtime?` | `AsyncHooksRuntime` | Optional backend runtime (`node:async_hooks` for `'node'`, `Zone` for `'zone'`). |
 
-#### Throws
+##### Throws
+
+| Type | Description |
+| ------ | ------ |
+| `TypeError` | If `backend` is not `'node'` or `'zone'`. |
+| `Error` | If a backend is already enabled or the requested backend is unavailable. |
+
+#### Call Signature
+
+> `static` **enable**(`backend`, `runtime?`): `void`
+
+Explicitly selects the async-context backend used by all fibers.
+
+If not called, the first [start](#start) call automatically enables `'node'`
+(`AsyncLocalStorage`) when available, falling back to `'zone'` (Zone.js). Once a backend has been enabled,
+it cannot be changed.
+
+Pass `runtime` to supply `node:async_hooks` (for example on Node.js versions before 20.16 where
+`process.getBuiltinModule` is unavailable) or a `Zone` object explicitly.
+
+##### Parameters
+
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `backend` | `"zone"` | The backend to enable (`'node'` or `'zone'`). |
+| `runtime?` | `ZoneRuntime` | Optional backend runtime (`node:async_hooks` for `'node'`, `Zone` for `'zone'`). |
+
+##### Throws
 
 | Type | Description |
 | ------ | ------ |

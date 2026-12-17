@@ -3,4 +3,4 @@
 
 ---
 
-Use performance.now() instead of Date.now().
+Use performance.now() (if available) instead of Date.now().

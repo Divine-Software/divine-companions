@@ -27,14 +27,20 @@ export class Fiber<A extends unknown[] = unknown[], R = unknown> {
      * (`AsyncLocalStorage`) when available, falling back to `'zone'` (Zone.js). Once a backend has been enabled,
      * it cannot be changed.
      *
+     * Pass `runtime` to supply `node:async_hooks` (for example on Node.js versions before 20.16 where
+     * `process.getBuiltinModule` is unavailable) or a `Zone` object explicitly.
+     *
      * @param  backend     The backend to enable (`'node'` or `'zone'`).
+     * @param  runtime     Optional backend runtime (`node:async_hooks` for `'node'`, `Zone` for `'zone'`).
      * @throws {TypeError} If `backend` is not `'node'` or `'zone'`.
      * @throws {Error}     If a backend is already enabled or the requested backend is unavailable.
      */
-    static enable(backend: 'node' | 'zone'): void {
+    static enable(backend: 'node', runtime?: AsyncHooksRuntime): void;
+    static enable(backend: 'zone', runtime?: ZoneRuntime): void;
+    static enable(backend: 'node' | 'zone', runtime?: AsyncHooksRuntime | ZoneRuntime): void {
         switch (backend) {
-            case 'node': enableNodeBackend(); break;
-            case 'zone': enableZoneBackend(); break;
+            case 'node': enableNodeBackend(runtime as AsyncHooksRuntime | undefined); break;
+            case 'zone': enableZoneBackend(runtime as ZoneRuntime | undefined); break;
             default:     throw new TypeError(`Unknown fiber backend: ${backend}`);
         }
     }
