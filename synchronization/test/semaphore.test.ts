@@ -1,6 +1,6 @@
 import { expect } from '@std/expect';
 import { describe, it } from 'node:test';
-import { FairMutex, FairSemaphore, Mutex, Semaphore } from '../src';
+import { FairMutex, FairSemaphore, Mutex, Semaphore } from '../src/index.ts';
 new FairSemaphore(1); new Semaphore(1);
 
 function randomDelay(maxTimeout: number): Promise<void> {

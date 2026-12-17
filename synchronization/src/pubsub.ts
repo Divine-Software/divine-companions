@@ -1,8 +1,8 @@
-import { type UntimedWaitOptions, type WaitOptions } from './condition';
-import { type DRRData } from './drr-queue';
-import { type BlockingQueue } from './private/queue';
-import { onSignalAborted, Symbol_asyncDispose, Symbol_dispose, throwIfAborted, waitOptions } from './private/utils';
-import { FairQueue, Queue } from './queue';
+import { type UntimedWaitOptions, type WaitOptions } from './condition.ts';
+import { type DRRData } from './drr-queue.ts';
+import { type BlockingQueue } from './private/queue.ts';
+import { onSignalAborted, Symbol_asyncDispose, Symbol_dispose, throwIfAborted, waitOptions } from './private/utils.ts';
+import { FairQueue, Queue } from './queue.ts';
 
 /** @internal */
 class SubscriberQueue<T, W> {

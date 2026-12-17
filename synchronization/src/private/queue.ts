@@ -1,7 +1,7 @@
 import Denque from 'denque';
-import { Condition, type UntimedWaitOptions, type WaitOptions } from '../condition';
-import type { ShiftOptions, UntimedShiftOptions } from '../queue';
-import { Symbol_dispose, throwIfAborted, waitOptions } from './utils';
+import { Condition, type UntimedWaitOptions, type WaitOptions } from '../condition.ts';
+import type { ShiftOptions, UntimedShiftOptions } from '../queue.ts';
+import { now, Symbol_dispose, throwIfAborted, waitOptions } from './utils.ts';
 
 /** @internal */
 export interface NonBlockingQueue<T, W> {

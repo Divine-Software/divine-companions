@@ -1,5 +1,5 @@
-import type { Fiber, FiberStatus } from '../fiber';
-import { AbortSignalLike, currentSignal } from './utils';
+import type { Fiber, FiberStatus } from '../fiber.ts';
+import { AbortSignalLike, currentSignal } from './utils.ts';
 
 /** Entry function signature accepted by {@link Fiber}. */
 export type FiberEntry<A extends unknown[] = unknown[], R = unknown> = (...args: A) => R;

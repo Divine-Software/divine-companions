@@ -1,6 +1,6 @@
-import { Condition, FairCondition, type UntimedWaitOptions, type WaitOptions } from './condition';
-import { type DRRData, DRRQueue } from './drr-queue';
-import { BlockingQueue, Deque } from './private/queue';
+import { Condition, FairCondition, type UntimedWaitOptions, type WaitOptions } from './condition.ts';
+import { type DRRData, DRRQueue } from './drr-queue.ts';
+import { BlockingQueue, Deque } from './private/queue.ts';
 
 /**
  * Options for {@link Queue.shiftOrWait} and {@link FairQueue.shiftOrWait} that can time out, be cancelled, or filter

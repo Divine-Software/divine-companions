@@ -1,7 +1,7 @@
 import { expect } from '@std/expect';
 import { describe, it } from 'node:test';
-import { DRRData, FairQueue, Queue } from '../src';
-import { BlockingQueue, Deque } from '../src/private/queue';
+import { DRRData, FairQueue, Queue } from '../src/index.ts';
+import { BlockingQueue, Deque } from '../src/private/queue.ts';
 
 describe('Deque', () => {
     it('retains items in order', () => {

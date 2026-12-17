@@ -1,5 +1,5 @@
-import { getOrInsert } from './private/utils';
-import { Deque, type NonBlockingQueue } from './private/queue';
+import { getOrInsert } from './private/utils.ts';
+import { Deque, type NonBlockingQueue } from './private/queue.ts';
 
 /** @internal */
 class Flow<T, F> {

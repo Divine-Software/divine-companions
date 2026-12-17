@@ -1,6 +1,6 @@
-import { type DRRData, DRRQueue } from './drr-queue';
-import { Deque, type NonBlockingQueue } from './private/queue';
-import { onAborted, Symbol_dispose, throwIfAborted, waitOptions } from './private/utils';
+import { type DRRData, DRRQueue } from './drr-queue.ts';
+import { Deque, type NonBlockingQueue } from './private/queue.ts';
+import { now, onAborted, Symbol_dispose, throwIfAborted, waitOptions } from './private/utils.ts';
 
 /** Options for a wait that can time out, be cancelled, or both. */
 export interface WaitOptions {

@@ -16,7 +16,7 @@ import {
     ReadWriteLock,
     Semaphore,
     Signal,
-} from '../src';
+} from '../src/index.ts';
 
 describe('disposable primitives', () => {
     for (const [name, create] of [

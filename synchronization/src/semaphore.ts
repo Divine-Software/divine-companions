@@ -1,5 +1,5 @@
-import { Condition, FairCondition, type UntimedWaitOptions, type WaitOptions } from './condition';
-import { createDisposable, Symbol_dispose, throwIfAborted, waitOptions } from './private/utils';
+import { Condition, FairCondition, type UntimedWaitOptions, type WaitOptions } from './condition.ts';
+import { createDisposable, Symbol_dispose, throwIfAborted, waitOptions } from './private/utils.ts';
 
 /**
  * Counts permits for a shared resource. Pending requests are served in arrival order.

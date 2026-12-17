@@ -1,8 +1,8 @@
 import { expect } from '@std/expect';
 import { getEventListeners } from 'node:events';
 import { describe, it } from 'node:test';
-import { Condition, FairCondition, FairSignal, Signal } from '../src';
-import { Deque } from '../src/private/queue';
+import { Condition, FairCondition, FairSignal, Signal } from '../src/index.ts';
+import { Deque } from '../src/private/queue.ts';
 
 describe('Signal', () => {
     it('rejects undefined', () => {

@@ -1,5 +1,5 @@
-import { enableDefaultBackend, enableNodeBackend, enableZoneBackend, execInFiber, FIBER_STATE, type FiberEntry, type FiberResult, FiberSignal, type FiberState, currentFiber } from './private/fiber';
-import { Symbol_asyncDispose } from './private/utils';
+import { type AsyncHooksRuntime, currentFiber, enableDefaultBackend, enableNodeBackend, enableZoneBackend, execInFiber, FIBER_STATE, type FiberEntry, type FiberResult, FiberSignal, type FiberState, type ZoneRuntime } from './private/fiber.ts';
+import { Symbol_asyncDispose } from './private/utils.ts';
 
 export type { FiberEntry, FiberResult };
 

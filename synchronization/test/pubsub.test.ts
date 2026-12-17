@@ -1,6 +1,6 @@
 import { expect } from '@std/expect';
 import { describe, it } from 'node:test';
-import { FairPubSub, PubSub, type WaitOptions } from '../src';
+import { FairPubSub, PubSub, type WaitOptions } from '../src/index.ts';
 
 function testSubscriptionCleanup<W>(
     newPubSub: () => {

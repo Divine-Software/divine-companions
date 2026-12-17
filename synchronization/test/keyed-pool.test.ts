@@ -1,6 +1,6 @@
 import { expect } from '@std/expect';
 import { describe, it } from 'node:test';
-import { FairSemaphore, KeyedPool, Mutex, Semaphore } from '../src';
+import { FairSemaphore, KeyedPool, Mutex, Semaphore } from '../src/index.ts';
 
 function deferred() {
     let resolve!: () => void;

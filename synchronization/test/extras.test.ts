@@ -1,6 +1,6 @@
 import { expect } from '@std/expect';
 import { describe, it } from 'node:test';
-import { Barrier, Lightswitch, ReadWriteLock, Semaphore } from '../src';
+import { Barrier, Lightswitch, ReadWriteLock, Semaphore } from '../src/index.ts';
 
 function sleep(timeout: number): Promise<void> {
     return new Promise((resolve) => setTimeout(resolve, timeout));

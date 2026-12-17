@@ -1,5 +1,5 @@
-import { Condition, type WaitOptions } from './condition';
-import { getOrInsert, Symbol_dispose, throwIfAborted, waitOptions } from './private/utils';
+import { Condition, type WaitOptions } from './condition.ts';
+import { getOrInsert, now, Symbol_dispose, throwIfAborted, waitOptions } from './private/utils.ts';
 
 /**
  * Configures one continuously refilled token bucket per key.

@@ -1,4 +1,4 @@
-import { getOrInsert, Symbol_dispose } from './private/utils';
+import { getOrInsert, Symbol_dispose } from './private/utils.ts';
 
 interface Closable {
     /** Closes the value synchronously. It must tolerate another call after closing. */

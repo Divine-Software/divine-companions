@@ -1,6 +1,6 @@
 import { expect } from '@std/expect';
 import { describe, it, type TestContext } from 'node:test';
-import { RateLimiter } from '../src';
+import { RateLimiter } from '../src/index.ts';
 
 function mockClock(t: TestContext, start = 0) {
     const clock = { now: start };

@@ -1,4 +1,4 @@
-import type { WaitOptions } from '../condition';
+import type { WaitOptions } from '../condition.ts';
 
 export const Symbol_dispose: typeof Symbol.dispose = Symbol.dispose ?? Symbol.for('Symbol.dispose');
 export const Symbol_asyncDispose: typeof Symbol.asyncDispose = Symbol.asyncDispose ?? Symbol.for('Symbol.asyncDispose');

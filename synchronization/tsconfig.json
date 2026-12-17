@@ -8,6 +8,7 @@
         "lib": ["ES2019", "DOM", "ESNext.Disposable"],
         "types": ["node"],
         "outDir": "build",
+        "rewriteRelativeImportExtensions": true,
     },
     "references": [
     ]

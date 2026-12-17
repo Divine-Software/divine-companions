@@ -1,7 +1,7 @@
 import { expect } from '@std/expect';
 import { describe, it } from 'node:test';
-import { DRRData, DRRQueue, FairQueue } from '../src';
-import { NonBlockingQueue } from '../src/private/queue';
+import { DRRData, DRRQueue, FairQueue } from '../src/index.ts';
+import { NonBlockingQueue } from '../src/private/queue.ts';
 
 const queues: [string, () => NonBlockingQueue<number, DRRData<number>>][] = [
     ['DRRQueue', () => new DRRQueue<number>()],

@@ -33,8 +33,15 @@
     "rate limiter",
     "token bucket"
   ],
+  "type": "module",
   "main": "build/src/index.js",
   "types": "build/src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./build/src/index.d.ts",
+      "default": "./build/src/index.js"
+    }
+  },
   "files": [
     "CHANGELOG.md",
     "build/src",
@@ -42,7 +49,7 @@
     "src"
   ],
   "engines": {
-    "node": "^20.16.0 || >=22.3.0"
+    "node": ">=14"
   },
   "dependencies": {
     "denque": "^2.1.0",

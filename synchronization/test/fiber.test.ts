@@ -1,13 +1,13 @@
 import { expect } from '@std/expect';
 import { describe, it } from 'node:test';
-import { Condition } from '../src/condition';
-import { Barrier, Lightswitch, ReadWriteLock } from '../src/extras';
-import { Fiber, FiberLocal } from '../src/fiber';
-import { FIBER_STATE } from '../src/private/fiber';
-import { PubSub } from '../src/pubsub';
-import { Queue } from '../src/queue';
-import { RateLimiter } from '../src/rate-limiter';
-import { Mutex, Semaphore } from '../src/semaphore';
+import { Condition } from '../src/condition.ts';
+import { Barrier, Lightswitch, ReadWriteLock } from '../src/extras.ts';
+import { Fiber, FiberLocal } from '../src/fiber.ts';
+import { FIBER_STATE } from '../src/private/fiber.ts';
+import { PubSub } from '../src/pubsub.ts';
+import { Queue } from '../src/queue.ts';
+import { RateLimiter } from '../src/rate-limiter.ts';
+import { Mutex, Semaphore } from '../src/semaphore.ts';
 
 describe('Fiber', () => {
     it('runs once and exposes a single result promise', async () => {
