@@ -225,4 +225,29 @@ describe('SysConsole', () => {
         expect(packet.toString()).toMatch(/^<132>1 \S+ test-host test-app \d+ test-id - \[WARN\] red\n$/);
         expect(stderr).toEqual(['\u001b[31mred\u001b[0m\n']);
     });
+
+    it('supports format callback to modify, replace, or suppress log records', (t) => {
+        const { logger, stderr } = capture(t, {
+            showTags: true,
+            format: (record) => {
+                if (record.message.includes('drop')) {
+                    return null;
+                } else if (record.level === 'warn') {
+                    return { ...record, consoleHeader: '', message: JSON.stringify({ level: record.level, msg: record.message.trim() }) + '\n' };
+                } else {
+                    record.consoleHeader += '[req-42] ';
+                    return undefined;
+                }
+            },
+        });
+
+        logger.info('hello');
+        logger.info('drop me');
+        logger.warn('careful');
+
+        expect(stderr).toEqual([
+            '  [INFO] [req-42] hello\n',
+            '{"level":"warn","msg":"careful"}\n',
+        ]);
+    });
 });

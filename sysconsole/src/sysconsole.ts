@@ -24,6 +24,17 @@ export interface SysConsoleFunctions extends SyslogFunctions {
     syslogFunctions(highestLevel?: Severity): Partial<SyslogFunctions>;
 }
 
+export interface SysConsoleRecord {
+    level:         Severity;
+    message:       string;
+    consoleHeader: string;
+    syslogHeader:  string;
+    syslogMsgId:   string;
+    file?:         string | undefined;
+    line?:         number | undefined;
+    func?:         string | undefined;
+}
+
 export interface SysConsoleOptions {
     highestLevel:   Severity;
 
@@ -50,6 +61,8 @@ export interface SysConsoleOptions {
     syslogHashTags: boolean;
     syslogTags:     boolean;
     syslogMsgId:    boolean | string;
+
+    format?:        ((record: SysConsoleRecord) => SysConsoleRecord | null | void) | undefined;
 }
 
 const ANSI_REGEXP = /[\u001b\u009b][[()#;?]*(?:[0-9]{1,4}(?:;[0-9]{0,4})*)?[0-9A-ORZcf-nqry=><]/g;
@@ -345,16 +358,24 @@ export class SysConsole extends console.Console implements Console, SysConsoleFu
             syslogHeader += `[${level.toUpperCase()}] `;
         }
 
+        let file: string | undefined;
+        let line: number | undefined;
+        let func: string | undefined;
+
         if (this.options.showFile || this.options.showLine || this.options.showFunc || this.options.syslogMsgId === true) {
             const frame = callSite(3);
-            const file  = path.relative(this._rootDir, frame?.getFileName() ?? 'N/A');
+            file = path.relative(this._rootDir, frame?.getFileName() ?? 'N/A');
+            line = frame?.getLineNumber() ?? undefined;
+            const type = frame?.getTypeName() ? `${frame.getTypeName()}.` : '';
+            const method = frame?.getMethodName() || frame?.getFunctionName();
+            func = method ? type + method : undefined;
             const parts = [];
 
             if (this.options.showFile) {
                 parts.push(file);
 
                 if (this.options.showLine) {
-                    parts.push(frame?.getLineNumber() ?? -1);
+                    parts.push(line ?? -1);
                 }
             }
 
@@ -362,13 +383,8 @@ export class SysConsole extends console.Console implements Console, SysConsoleFu
                 syslogMsgId = file;
             }
 
-            if (this.options.showFunc) {
-                const type = frame?.getTypeName() ? `${frame.getTypeName()}.` : '';
-                const func = frame?.getMethodName() || frame?.getFunctionName();
-
-                if (func) {
-                    parts.push(type + func);
-                }
+            if (this.options.showFunc && func) {
+                parts.push(func);
             }
 
             if (parts.length) {
@@ -377,20 +393,32 @@ export class SysConsole extends console.Console implements Console, SysConsoleFu
             }
         }
 
+        let record: SysConsoleRecord = { level, message, consoleHeader, syslogHeader, syslogMsgId, file, line, func };
+
+        if (this.options.format) {
+            const formatted = this.options.format(record);
+
+            if (formatted === null) {
+                return;
+            } else if (formatted) {
+                record = formatted;
+            }
+        }
+
         if (this.options.stdout) {
-            process.stdout.write(consoleHeader + message);
+            process.stdout.write(record.consoleHeader + record.message);
         } else if (this.options.stderr) {
-            process.stderr.write(consoleHeader + message);
+            process.stderr.write(record.consoleHeader + record.message);
         }
 
         if (this._syslog) {
-            this._syslog.log(syslogHeader + stripANSI(message), {
+            this._syslog.log(record.syslogHeader + stripANSI(record.message), {
                 rfc3164:        false,
                 facility:       Facility[this.options.facility],
-                severity:       Severity[level],
+                severity:       Severity[record.level],
                 syslogHostname: this.options.hostname,
                 appName:        this.options.title,
-                msgid:          syslogMsgId || undefined,
+                msgid:          record.syslogMsgId || undefined,
             });
         }
     }

@@ -5,6 +5,7 @@
 | Property | Type |
 | ------ | ------ |
 | <a id="property-facility"></a> `facility` | [`Facility`](../type-aliases/Facility.md) |
+| <a id="property-format"></a> `format?` | (`record`) => `void` \| [`SysConsoleRecord`](SysConsoleRecord.md) \| `null` |
 | <a id="property-highestlevel"></a> `highestLevel` | [`Severity`](../type-aliases/Severity.md) |
 | <a id="property-hostname"></a> `hostname` | `string` |
 | <a id="property-loghost"></a> `loghost` | `string` |

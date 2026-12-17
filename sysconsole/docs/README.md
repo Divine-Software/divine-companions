@@ -9,6 +9,7 @@
 
 - [SysConsoleFunctions](interfaces/SysConsoleFunctions.md)
 - [SysConsoleOptions](interfaces/SysConsoleOptions.md)
+- [SysConsoleRecord](interfaces/SysConsoleRecord.md)
 
 ## Type Aliases
 
