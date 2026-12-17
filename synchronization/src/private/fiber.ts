@@ -13,15 +13,17 @@ export const FIBER_STATE = Symbol("Fiber State");
 /** @internal */
 export interface FiberState<A extends unknown[] = unknown[], R = unknown> {
     mainFn:                 FiberEntry<A, R> | undefined;
+    signal?:                AbortSignal | undefined;
+    fiberSignal?:           boolean | undefined;
     status:                 FiberStatus;
     result?:                FiberResult<R>;
 
     abortReason?:           unknown;
     abortListeners?:        Set<(reason: unknown) => void>;
-    removeParentListener?:  () => void;
+    removeAbortListeners?:  () => void;
     abortController?:       AbortController;
     abortSignal?:           AbortSignal;
-    fiberSignal:            FiberSignal<A, R>;
+    currentSignal:          FiberSignal<A, R>;
 
     ownedLocalStorage?:     Map<symbol, unknown>;
     inheritedLocalStorage?: Map<symbol, unknown>;
@@ -55,8 +57,8 @@ export class FiberSignal<A extends unknown[] = unknown[], R = unknown> implement
         this._state.abortListeners?.delete(listener);
 
         if (this._state.abortListeners?.size === 0 && this._state.status !== 'pending' && this._state.status !== 'running') {
-            // Last listener (ever) was just removed, so clean up the parent listener too
-            this._state.removeParentListener?.();
+            // Last listener (ever) was just removed, so clean up parent/external abort listeners too
+            this._state.removeAbortListeners?.();
         }
     };
 }
@@ -70,7 +72,7 @@ export function currentFiber(): Fiber | undefined {
     return fiber?.status === 'running' ? fiber : undefined;
 }
 
-currentSignal.get = () => currentFiber()?.[FIBER_STATE].fiberSignal;
+currentSignal.get = () => currentFiber()?.[FIBER_STATE].currentSignal;
 
 export function execInFiber<A extends unknown[], R>(fiber: Fiber<A, R>, mainFn: FiberEntry<A, R>, ...args: A): FiberResult<R> {
     return execInFiberImpl(fiber, mainFn, ...args);

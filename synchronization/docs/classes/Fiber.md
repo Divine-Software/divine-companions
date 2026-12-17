@@ -3,9 +3,9 @@
 A lightweight asynchronous execution context with fiber-local storage and cooperative cancellation.
 
 A fiber runs its entry function once when [start](#start) is called, inheriting a snapshot of
-recursive [FiberLocal](FiberLocal.md) values and cancellation from the fiber that started it. Blocking waits on this
-library's synchronization primitives automatically observe the current fiber's cancellation unless opted out
-with `{ signal: null }`.
+recursive [FiberLocal](FiberLocal.md) values and cancellation from the fiber that started it (unless
+`{ fiberSignal: false }` is passed). Blocking waits on this library's synchronization primitives automatically
+observe the current fiber's cancellation unless opted out with `{ fiberSignal: false }`.
 
 ## Type Parameters
 
@@ -18,7 +18,7 @@ with `{ signal: null }`.
 
 ### Constructor
 
-> **new Fiber**\<`A`, `R`\>(`mainFn`, `name?`): `Fiber`\<`A`, `R`\>
+> **new Fiber**\<`A`, `R`\>(`mainFn`, `options?`): `Fiber`\<`A`, `R`\>
 
 Creates a new pending fiber.
 
@@ -27,7 +27,7 @@ Creates a new pending fiber.
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
 | `mainFn` | [`FiberEntry`](../type-aliases/FiberEntry.md)\<`A`, `R`\> | The entry function executed when [start](#start) is called. |
-| `name?` | `string` | Optional display name. Defaults to `Fiber #<id>`. |
+| `options?` | [`FiberOptions`](../interfaces/FiberOptions.md) | Optional [FiberOptions](../interfaces/FiberOptions.md) (`name`, `signal`, `fiberSignal`). |
 
 #### Throws
 
@@ -146,10 +146,11 @@ cleanup is rethrown. If the fiber was never started, it is marked aborted and th
 
 Starts the fiber with the given arguments. Can only be called once.
 
-Snapshots recursive [FiberLocal](FiberLocal.md) values and links cancellation from the currently running fiber, if any.
-The entry function runs on a microtask so [result](#result) is already assigned when it begins.
-If this fiber or its parent was already aborted, the entry function is not invoked and the returned promise
-rejects with the abort reason.
+Snapshots recursive [FiberLocal](FiberLocal.md) values and links cancellation from the currently running fiber (unless
+`{ fiberSignal: false }` was passed) and from any external `AbortSignal` passed to the constructor. The entry
+function runs on a microtask so [result](#result) is already assigned when it begins. If this fiber,
+its parent, or its external `signal` was already aborted, the entry function is not invoked and the returned
+promise rejects with the abort reason.
 
 #### Parameters
 

@@ -28,6 +28,7 @@
 
 - [Closable](interfaces/Closable.md)
 - [DRRData](interfaces/DRRData.md)
+- [FiberOptions](interfaces/FiberOptions.md)
 - [RateLimitRule](interfaces/RateLimitRule.md)
 - [ShiftOptions](interfaces/ShiftOptions.md)
 - [UntimedShiftOptions](interfaces/UntimedShiftOptions.md)

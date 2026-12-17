@@ -8,13 +8,25 @@ let fiberCounter = 0;
 /** Lifecycle state of a {@link Fiber}. */
 export type FiberStatus = 'pending' | 'running' | 'completed' | 'aborted' | 'failed';
 
+/** Options accepted by the {@link Fiber} constructor. */
+export interface FiberOptions {
+    /** Optional display name. Defaults to `Fiber #<id>`. */
+    name?: string | undefined;
+
+    /** External `AbortSignal` linked to this fiber's cancellation. */
+    signal?: AbortSignal | undefined;
+
+    /** Whether to inherit cancellation from the parent {@link Fiber}. Defaults to `true`. */
+    fiberSignal?: boolean | undefined;
+}
+
 /**
  * A lightweight asynchronous execution context with fiber-local storage and cooperative cancellation.
  *
  * A fiber runs its entry function once when {@link Fiber.start | start} is called, inheriting a snapshot of
- * recursive {@link FiberLocal} values and cancellation from the fiber that started it. Blocking waits on this
- * library's synchronization primitives automatically observe the current fiber's cancellation unless opted out
- * with `{ signal: null }`.
+ * recursive {@link FiberLocal} values and cancellation from the fiber that started it (unless
+ * `{ fiberSignal: false }` is passed). Blocking waits on this library's synchronization primitives automatically
+ * observe the current fiber's cancellation unless opted out with `{ fiberSignal: false }`.
  *
  * @template A  Argument tuple accepted by the entry function and {@link Fiber.start | start}.
  * @template R  Return type of the entry function.
@@ -101,28 +113,29 @@ export class Fiber<A extends unknown[] = unknown[], R = unknown> {
      * Creates a new pending fiber.
      *
      * @param  mainFn      The entry function executed when {@link Fiber.start | start} is called.
-     * @param  name        Optional display name. Defaults to `Fiber #<id>`.
+     * @param  options     Optional {@link FiberOptions} (`name`, `signal`, `fiberSignal`).
      * @throws {TypeError} If `mainFn` is not a function.
      */
-    constructor(mainFn: FiberEntry<A, R>, name?: string) {
+    constructor(mainFn: FiberEntry<A, R>, options?: FiberOptions) {
         this.id   = fiberCounter++;
-        this.name = name ?? `Fiber #${this.id}`;
+        this.name = options?.name ?? `Fiber #${this.id}`;
 
         if (typeof mainFn !== 'function') {
             throw new TypeError(`No main/entry function provided for ${this.name}`);
         }
 
-        this[FIBER_STATE] = { status: 'pending', mainFn, fiberSignal: null! };
-        this[FIBER_STATE].fiberSignal = new FiberSignal(this[FIBER_STATE]);
+        this[FIBER_STATE] = { status: 'pending', mainFn, signal: options?.signal, fiberSignal: options?.fiberSignal, currentSignal: null! };
+        this[FIBER_STATE].currentSignal = new FiberSignal(this[FIBER_STATE]);
     }
 
     /**
      * Starts the fiber with the given arguments. Can only be called once.
      *
-     * Snapshots recursive {@link FiberLocal} values and links cancellation from the currently running fiber, if any.
-     * The entry function runs on a microtask so {@link Fiber.result | result} is already assigned when it begins.
-     * If this fiber or its parent was already aborted, the entry function is not invoked and the returned promise
-     * rejects with the abort reason.
+     * Snapshots recursive {@link FiberLocal} values and links cancellation from the currently running fiber (unless
+     * `{ fiberSignal: false }` was passed) and from any external `AbortSignal` passed to the constructor. The entry
+     * function runs on a microtask so {@link Fiber.result | result} is already assigned when it begins. If this fiber,
+     * its parent, or its external `signal` was already aborted, the entry function is not invoked and the returned
+     * promise rejects with the abort reason.
      *
      * @param  args         Arguments forwarded to the entry function.
      * @throws {RangeError} If the fiber has already been started.
@@ -130,19 +143,21 @@ export class Fiber<A extends unknown[] = unknown[], R = unknown> {
      * @returns             The fiber's {@link Fiber.result | result} promise.
      */
     start(...args: A): FiberResult<R> {
-        const fState = this[FIBER_STATE];
-        const mainFn = fState.mainFn; fState.mainFn = undefined;
-        const finish = (status: FiberStatus) => {
+        const fState      = this[FIBER_STATE];
+        const mainFn      = fState.mainFn;      fState.mainFn      = undefined;
+        const signal      = fState.signal;      fState.signal      = undefined;
+        const fiberSignal = fState.fiberSignal; fState.fiberSignal = undefined;
+        const finishFiber = (status: FiberStatus) => {
             fState.status = status;
 
             delete fState.abortController;
             delete fState.ownedLocalStorage;
             delete fState.inheritedLocalStorage;
 
-            // Don't remove parent listener if there are any listeners left, or else the parent -> this -> child
+            // Don't remove upstream listeners if there are any listeners left, or else parent/signal -> this -> child
             // propagation breaks.
             if (!fState.abortListeners?.size) {
-                fState.removeParentListener?.();
+                fState.removeAbortListeners?.();
             }
         };
 
@@ -155,8 +170,11 @@ export class Fiber<A extends unknown[] = unknown[], R = unknown> {
 
             const pState = currentFiber()?.[FIBER_STATE];
 
-            if (pState?.abortReason !== undefined) { // Parent already aborted; abort this fiber too
-                this.abort(pState.abortReason);
+            if (signal?.aborted) {
+                this.abort(signal.reason);  // Signal already aborted; abort this fiber too
+                return fState.result = Promise.reject(fState.abortReason);
+            } else if (fiberSignal !== false && pState?.abortReason !== undefined) {
+                this.abort(pState.abortReason);  // Parent already aborted; abort this fiber too
                 return fState.result = Promise.reject(fState.abortReason);
             }
 
@@ -164,30 +182,47 @@ export class Fiber<A extends unknown[] = unknown[], R = unknown> {
             fState.ownedLocalStorage = new Map();
             fState.inheritedLocalStorage = new Map(pState?.inheritedLocalStorage);
 
-            if (pState) { // Propagate abort from parent to this fiber
+            const cleanups: Array<() => void> = [];
+
+            if (fiberSignal !== false && pState) {
+                // Propagate abort from parent to this fiber
                 const propagateParentAbort = (reason: unknown) => this.abort(reason);
 
-                pState.fiberSignal.addEventListener('abort', propagateParentAbort);
-                fState.removeParentListener = () => {
-                    delete fState.removeParentListener;
-                    pState.fiberSignal.removeEventListener('abort', propagateParentAbort);
-                }
+                pState.currentSignal.addEventListener('abort', propagateParentAbort);
+                cleanups.push(() => pState.currentSignal.removeEventListener('abort', propagateParentAbort));
+            }
+
+            if (signal) {
+                // Propagate abort from external AbortSignal to this fiber
+                const propagateSignalAbort = () => this.abort(signal.reason);
+
+                signal.addEventListener('abort', propagateSignalAbort, { once: true });
+                cleanups.push(() => signal.removeEventListener('abort', propagateSignalAbort));
+            }
+
+            if (cleanups.length) {
+                fState.removeAbortListeners = () => {
+                    delete fState.removeAbortListeners;
+                    for (const cleanup of cleanups) {
+                        cleanup();
+                    }
+                };
             }
 
             fState.status = 'running';
             fState.result = execInFiber(this, mainFn, ...args)
                 .then((res) => {
-                    finish('completed');
+                    finishFiber('completed');
                     return res;
                 }, (err) => {
-                    finish(fState.abortReason !== undefined && Object.is(err, fState.abortReason) ? 'aborted' : 'failed');
+                    finishFiber(fState.abortReason !== undefined && Object.is(err, fState.abortReason) ? 'aborted' : 'failed');
                     throw err;
                 });
 
             return fState.result;
         } catch (err) {
             delete fState.result;
-            finish('failed');
+            finishFiber('failed');
             throw err;
         }
     }
@@ -213,7 +248,7 @@ export class Fiber<A extends unknown[] = unknown[], R = unknown> {
                 fState.abortController?.abort(reason);
             }
 
-            fState.removeParentListener?.();
+            fState.removeAbortListeners?.();
             delete fState.abortController;
 
             const listeners = fState.abortListeners ?? [];

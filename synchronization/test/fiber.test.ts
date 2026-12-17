@@ -584,4 +584,67 @@ describe('FiberLocal', () => {
             expect(initCalls).toBe(1);
         }).start();
     });
+
+    it('supports FiberOptions with name and external AbortSignal', async () => {
+        const ac     = new AbortController();
+        const reason = new Error('client disconnected');
+        const cond   = new Condition();
+
+        const fiber = new Fiber(async () => {
+            expect(Fiber.current?.name).toBe('req-1');
+            await cond.wait();
+        }, { name: 'req-1', signal: ac.signal });
+
+        const p = fiber.start();
+        await Promise.resolve();
+        ac.abort(reason);
+
+        await expect(p).rejects.toBe(reason);
+        expect(fiber.status).toBe('aborted');
+    });
+
+    it('rejects start() immediately without running entry if external signal is already aborted', async () => {
+        const ac     = new AbortController();
+        const reason = new Error('already aborted');
+        let   ran    = false;
+
+        ac.abort(reason);
+
+        const fiber = new Fiber(() => {
+            ran = true;
+        }, { signal: ac.signal });
+
+        await expect(fiber.start()).rejects.toBe(reason);
+        expect(ran).toBe(false);
+        expect(fiber.status).toBe('aborted');
+    });
+
+    it('detaches from parent fiber cancellation when { fiberSignal: false } is passed while still honoring external signal', async () => {
+        const cond   = new Condition();
+        const ac     = new AbortController();
+        const reason = new Error('shutdown');
+        let   child!: Fiber<[], Promise<string>>;
+
+        const parent = new Fiber(async () => {
+            child = new Fiber(async () => {
+                await cond.wait();
+                return 'survived';
+            }, { name: 'detached', fiberSignal: false, signal: ac.signal });
+
+            void child.start();
+            await cond.wait();
+        });
+
+        const pp = parent.start();
+        await Promise.resolve();
+        await Promise.resolve();
+
+        parent.abort(new Error('parent aborted'));
+        await expect(pp).rejects.toThrow('parent aborted');
+
+        expect(child.status).toBe('running');
+        ac.abort(reason);
+        await expect(child.result).rejects.toBe(reason);
+        expect(child.status).toBe('aborted');
+    });
 });
