@@ -1,5 +1,12 @@
 # @divine/synchronization
 
+## 2.0.0-beta.2
+
+### Patch Changes
+
+- 4120c94: `Fiber` constructor now accepts incoming `signal`/`fiberSignal`.
+- 669b034: Use `fiberSignal: false` (not `signal: null`) to opt out of fiber signals.
+
 ## 2.0.0-beta.1
 
 ### Patch Changes

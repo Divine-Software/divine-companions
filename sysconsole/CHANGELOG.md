@@ -1,5 +1,11 @@
 # @divine/sysconsole
 
+## 2.2.0-beta.2
+
+### Minor Changes
+
+- a30f1c7: Added `format` option in `SysConsoleOptions` for customizing the log records.
+
 ## 2.1.2-beta.1
 
 ### Patch Changes
