@@ -308,8 +308,9 @@ class RateLimit<K> {
     async wait(options?: number | WaitOptions): Promise<RateLimitRefund | undefined> {
         this._state.condition.throwIfClosed();
 
-        const { timeout, signal } = waitOptions(options);
-        throwIfAborted(signal);
+        const opts = waitOptions(options);
+        const { timeout, signal, fiberSignal } = opts;
+        throwIfAborted(opts);
 
         if (timeout !== undefined && !(timeout >= 0)) {
             throw new RangeError('Timeout must be non-negative');
@@ -319,7 +320,7 @@ class RateLimit<K> {
 
         while (true) {
             this._state.condition.throwIfClosed();
-            throwIfAborted(signal);
+            throwIfAborted(opts);
 
             const tsNow = now();
             const delay = this._waitingTime(tsNow);
@@ -330,7 +331,7 @@ class RateLimit<K> {
                 return undefined;
             }
 
-            await this._state.condition.wait({ timeout: Math.min(Math.ceil(delay), Math.ceil(expires - tsNow), 2 ** 31 - 1), signal });
+            await this._state.condition.wait({ timeout: Math.min(Math.ceil(delay), Math.ceil(expires - tsNow), 2 ** 31 - 1), signal, fiberSignal });
         }
     }
 

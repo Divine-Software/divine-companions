@@ -98,7 +98,7 @@ describe('Fiber', () => {
         expect(() => fiber.start()).toThrow(RangeError);
     });
 
-    it('cancels Condition and RateLimiter waits via ambient fiber abort and honors { signal: null }', async () => {
+    it('cancels Condition and RateLimiter waits via ambient fiber abort and honors { fiberSignal: false }', async () => {
         const cond = new Condition();
         const cleanupCond = new Condition();
         const limiter = new RateLimiter({ limit: 1, period: 10_000 });
@@ -117,7 +117,7 @@ describe('Fiber', () => {
 
                 // Opt out of ambient fiber abort for cleanup
                 setTimeout(() => cleanupCond.notify(), 0);
-                cleanupCompleted = await cleanupCond.wait({ signal: null });
+                cleanupCompleted = await cleanupCond.wait({ fiberSignal: false });
             }
         });
 

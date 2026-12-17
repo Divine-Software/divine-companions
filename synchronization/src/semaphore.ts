@@ -75,7 +75,7 @@ export class Semaphore {
      * @returns             The callback's result.
      */
     async protect<T>(func: () => Promise<T> | T, options?: UntimedWaitOptions): Promise<T> {
-        await this.wait({ signal: options?.signal });
+        await this.wait({ signal: options?.signal, fiberSignal: options?.fiberSignal });
 
         try {
             return await func();
@@ -119,7 +119,7 @@ export class Semaphore {
     wait(timeout: number | WaitOptions | undefined): Promise<boolean>;
     async wait(timeout?: number | WaitOptions): Promise<boolean> {
         this.throwIfClosed();
-        throwIfAborted(waitOptions(timeout).signal);
+        throwIfAborted(waitOptions(timeout));
 
         if (this._permits > 0) {
             --this._permits;
@@ -347,7 +347,7 @@ export class FairSemaphore<F = string> {
      * @returns             The callback's result.
      */
     async protect<T>(id: F, func: () => Promise<T> | T, options?: UntimedWaitOptions): Promise<T> {
-        await this.wait(id, { signal: options?.signal });
+        await this.wait(id, { signal: options?.signal, fiberSignal: options?.fiberSignal });
 
         try {
             return await func();
@@ -393,7 +393,7 @@ export class FairSemaphore<F = string> {
     wait(id: F, timeout: number | WaitOptions | undefined): Promise<boolean>;
     async wait(id: F, timeout?: number | WaitOptions): Promise<boolean> {
         this.throwIfClosed();
-        throwIfAborted(waitOptions(timeout).signal);
+        throwIfAborted(waitOptions(timeout));
 
         if (this._permits > 0) {
             --this._permits;

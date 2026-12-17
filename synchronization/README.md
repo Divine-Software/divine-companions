@@ -44,7 +44,7 @@ Blocking operations accept either a timeout in milliseconds or an options object
 * **Timeouts** resolve to `false` (for boolean waits like `Mutex.lock()` / `Condition.wait()`) or `undefined` (for
   value-returning waits like `Signal.wait()` and queue/PubSub reads).
 * **Cancellation** rejects with the signal's `reason`. Inside a `Fiber`, blocking waits also observe the current
-  fiber's abort automatically; pass `{ signal: null }` to opt out (for example during `finally` cleanup).
+  fiber's abort automatically; pass `{ fiberSignal: false }` to opt out (for example during `finally` cleanup).
 
 Closable primitives also support `close(reason?)`, which rejects current and future waiters with `reason` (a
 `DOMException` named `InvalidStateError` by default). Releasing a closed primitive (`unlock()`, `signal()`, `notify()`)

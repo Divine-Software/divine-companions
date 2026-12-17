@@ -87,7 +87,7 @@ export class Barrier {
             }
         }
 
-        await this._turnslide1.wait({ signal: null });
+        await this._turnslide1.wait({ fiberSignal: false });
     }
 
     /**
@@ -108,7 +108,7 @@ export class Barrier {
             }
         }
 
-        await this._turnslide2.wait({ signal: null });
+        await this._turnslide2.wait({ fiberSignal: false });
     }
 
     /**
@@ -167,7 +167,7 @@ export class Lightswitch {
         // Don't let new lockers join an acquisition that succeeded before the semaphore was closed
         this._semaphore.throwIfClosed();
 
-        this._acquisition ??= this._semaphore.wait({ signal: null });
+        this._acquisition ??= this._semaphore.wait({ fiberSignal: false });
         ++this._waiting;
 
         try {
@@ -276,8 +276,8 @@ export class ReadWriteLock {
      * @returns           A guard that releases write access once when disposed.
      */
     async acquireWriter(): Promise<Disposable> {
-        await this._turnslide.wait({ signal: null });
-        await this._roomEmpty.wait({ signal: null });
+        await this._turnslide.wait({ fiberSignal: false });
+        await this._roomEmpty.wait({ fiberSignal: false });
         this._turnslide.signal();
 
         return createDisposable(() => this._roomEmpty.signal());
@@ -290,7 +290,7 @@ export class ReadWriteLock {
      * @returns           A guard that releases read access once when disposed.
      */
     async acquireReader(): Promise<Disposable> {
-        await this._turnslide.wait({ signal: null });
+        await this._turnslide.wait({ fiberSignal: false });
         this._turnslide.signal();
         await this._readSwitch.lock();
 

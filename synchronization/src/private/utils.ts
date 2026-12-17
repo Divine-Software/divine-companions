@@ -41,25 +41,25 @@ export const currentSignal : {
     get?: () => AbortSignalLike | undefined;
 } = {};
 
-function signals(signal: AbortSignal | null | undefined): [AbortSignal | undefined, AbortSignalLike | undefined] {
-    return [signal ?? undefined, signal !== null ? currentSignal.get?.() : undefined];
+function signals(options: Pick<WaitOptions, 'signal' | 'fiberSignal'> | undefined): [AbortSignal | undefined, AbortSignalLike | undefined] {
+    return [options?.signal, options?.fiberSignal !== false ? currentSignal.get?.() : undefined];
 }
 
-export function aborted(signal: AbortSignal | null | undefined): boolean {
-    const [ abortSignal, fiberSignal ] = signals(signal);
+export function aborted(options: Pick<WaitOptions, 'signal' | 'fiberSignal'> | undefined): boolean {
+    const [ abortSignal, fiberSignal ] = signals(options);
 
     return !!abortSignal?.aborted || !!fiberSignal?.aborted;
 }
 
-export function throwIfAborted(signal: AbortSignal | null | undefined): void {
-    const [ abortSignal, fiberSignal ] = signals(signal);
+export function throwIfAborted(options: Pick<WaitOptions, 'signal' | 'fiberSignal'> | undefined): void {
+    const [ abortSignal, fiberSignal ] = signals(options);
 
     abortSignal?.throwIfAborted();
     fiberSignal?.throwIfAborted();
 }
 
-export function onAborted(signal: AbortSignal | null | undefined, listener: (reason: unknown) => void): (() => void) | undefined {
-    return onSignalAborted(listener, ...signals(signal));
+export function onAborted(options: Pick<WaitOptions, 'signal' | 'fiberSignal'> | undefined, listener: (reason: unknown) => void): (() => void) | undefined {
+    return onSignalAborted(listener, ...signals(options));
 }
 
 // Registers an abort listener; returns undefined without registering if no signals are given or any is already aborted.

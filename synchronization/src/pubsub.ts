@@ -146,7 +146,7 @@ abstract class PubSubBase<T, W> {
         const queues = [...this._topic].filter((queue) => queue.matches(data));
 
         this.throwIfClosed();
-        throwIfAborted(waitOptions(options).signal);
+        throwIfAborted(waitOptions(options));
 
         const result = await Promise.all(queues.map((queue) => queue.pushOrWait(data, options)));
         return result.filter((res) => res !== undefined && res !== null).length;

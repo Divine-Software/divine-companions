@@ -7,8 +7,11 @@ export interface WaitOptions {
     /** Maximum wait in milliseconds. The waiting method documents its timeout result. */
     timeout?: number | undefined;
 
-    /** Give up when this signal is aborted, rejecting with the signal's reason. Pass `null` to ignore the current fiber's abort signal. */
-    signal?: AbortSignal | null | undefined;
+    /** Give up when this signal is aborted, rejecting with the signal's reason. */
+    signal?: AbortSignal | undefined;
+
+    /** Whether to also observe the current {@link Fiber}'s abort signal. Defaults to `true`. */
+    fiberSignal?: boolean | undefined;
 }
 
 /** Options for a cancellable wait with no timeout. */
@@ -132,11 +135,12 @@ abstract class SignalBase<T, W> {
     }
 
     protected _wait(makeQueueData: (waiter: Waiter<T>) => W, options: number | WaitOptions | undefined): Promise<T | undefined> {
-        const { timeout, signal } = waitOptions(options);
+        const opts = waitOptions(options);
+        const { timeout } = opts;
 
         return new Promise<T | undefined>((resolve, reject) => {
             this.throwIfClosed();
-            throwIfAborted(signal);
+            throwIfAborted(opts);
 
             let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -171,7 +175,7 @@ abstract class SignalBase<T, W> {
 
             this._waiters.push(makeQueueData(waiter));
 
-            const removeAbortListener = onAborted(signal, (reason) => {
+            const removeAbortListener = onAborted(opts, (reason) => {
                 giveUp();
                 reject(reason);
             });

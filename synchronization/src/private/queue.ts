@@ -120,11 +120,11 @@ export abstract class BlockingQueue<T, W> implements NonBlockingQueue<T, W>{
     async pushOrWait(data: W, timeout?: number | WaitOptions): Promise<number | undefined> {
         this.throwIfClosed();
 
-        const { signal, expires } = deadline(timeout);
+        const { signal, fiberSignal, expires } = deadline(timeout);
 
         // Wait until there is space for more, or timeout
         while (this.isFull()) {
-            if (!await this._waitForWrite(data, { timeout: remaining(expires), signal })) {
+            if (!await this._waitForWrite(data, { timeout: remaining(expires), signal, fiberSignal })) {
                 return undefined;
             }
         }
@@ -177,7 +177,7 @@ export abstract class BlockingQueue<T, W> implements NonBlockingQueue<T, W>{
     shiftOrWait(timeout: number | ShiftOptions<T> | undefined): Promise<T | undefined>;
     async shiftOrWait(options?: ((data: T) => boolean) | number | ShiftOptions<T>): Promise<T | undefined> {
         const accept = typeof options === 'function' ? options : typeof options === 'object' ? options.accept : undefined;
-        const { signal, expires } = deadline(typeof options === 'function' ? undefined : options);
+        const { signal, fiberSignal, expires } = deadline(typeof options === 'function' ? undefined : options);
 
         // Wait until an accepted item is available, or timeout
         for (;;) {
@@ -185,7 +185,7 @@ export abstract class BlockingQueue<T, W> implements NonBlockingQueue<T, W>{
 
             if (result !== undefined) {
                 return result;
-            } else if (!await this._readCondition.wait({ timeout: remaining(expires), signal })) {
+            } else if (!await this._readCondition.wait({ timeout: remaining(expires), signal, fiberSignal })) {
                 return undefined;
             }
         }
@@ -210,11 +210,11 @@ export abstract class BlockingQueue<T, W> implements NonBlockingQueue<T, W>{
 }
 
 function deadline(timeout: number | WaitOptions | undefined) {
-    const { timeout: ms, signal } = waitOptions(timeout);
+    const opts = waitOptions(timeout);
 
-    throwIfAborted(signal);
+    throwIfAborted(opts);
 
-    return { signal, expires: ms !== undefined ? now() + ms : undefined };
+    return { signal: opts.signal, fiberSignal: opts.fiberSignal, expires: opts.timeout !== undefined ? now() + opts.timeout : undefined };
 }
 
 function remaining(expires: number | undefined) {
