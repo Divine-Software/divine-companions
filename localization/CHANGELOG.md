@@ -1,5 +1,11 @@
 # @divine/localization
 
+## 1.0.1-beta.0
+
+### Patch Changes
+
+- 8f02bb5: Use more explicit types in order to get rid of a few 'as typeof ...' casts.
+
 ## 1.0.0
 
 ### Major Changes

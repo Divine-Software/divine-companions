@@ -1,5 +1,12 @@
 # @divine/sysconsole
 
+## 2.1.2-beta.0
+
+### Patch Changes
+
+- dfa37aa: Failed console.assert() calls are now logged at error severity.
+- dfa37aa: Dropped the `stack-trace` dependency.
+
 ## 2.1.1
 
 ### Patch Changes
