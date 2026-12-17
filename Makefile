@@ -40,7 +40,7 @@ commit:		prepare								## Commit a change and create a change-log entry for it
 release:	docs pristine prepare						## Bump all package versions and generate change-log.
 	pnpm exec changeset version
 
-publish:	docs pristine clean build test					## Publish all new packages to NPM
+publish:	clean build test docs pristine					## Publish all new packages to NPM
 	pnpm publish -r --access public
 	GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=tag.gpgSign GIT_CONFIG_VALUE_0=true pnpm exec changeset git-tag
 
