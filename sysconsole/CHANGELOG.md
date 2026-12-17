@@ -1,5 +1,11 @@
 # @divine/sysconsole
 
+## 2.1.2-beta.1
+
+### Patch Changes
+
+- 37ed72e: Published packages were broken.
+
 ## 2.1.2-beta.0
 
 ### Patch Changes

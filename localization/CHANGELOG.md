@@ -1,5 +1,11 @@
 # @divine/localization
 
+## 1.0.1-beta.1
+
+### Patch Changes
+
+- 37ed72e: Published packages were broken.
+
 ## 1.0.1-beta.0
 
 ### Patch Changes
